@@ -47,6 +47,7 @@ import { RestBetweenSets } from '@/ui/RestBetweenSets';
 import { DropGroup } from '@/ui/DropGroup';
 import { plannedSetCount, setGroups, setNumbers } from '@/lib/dropset';
 import { Banner, Button, EmptyState, Sheet, cx } from '@/ui/primitives';
+import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
 import { useAutoGrow } from '@/ui/useAutoGrow';
 import { useDecimalInput } from '@/ui/useDecimalInput';
 
@@ -81,7 +82,6 @@ export default function RoutineEditorPage() {
   const [leaving, setLeaving] = useState(false);
   useAutoGrow(descriptionRef, routine?.description ?? '');
   const [typeTarget, setTypeTarget] = useState<{ itemId: string; setId: string } | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -629,9 +629,21 @@ export default function RoutineEditorPage() {
             </Button>
           )}
           {!isNew && (
-            <Button variant="danger" full onClick={() => setConfirmDelete(true)}>
-              Supprimer la séance
-            </Button>
+            <>
+              {/* Meme raison qu'a l'enregistrement, en plus net : revenir sur
+                  l'editeur d'une routine qui n'existe plus n'a aucun sens. */}
+              <ConfirmDeleteButton
+                label="Supprimer la séance"
+                onConfirm={() => {
+                  void routineRepo
+                    .remove(routine.id)
+                    .then(() => navigate('/seance', { replace: true }));
+                }}
+              />
+              <p className="px-1 text-[13px] leading-relaxed text-ink-3">
+                Les séances déjà réalisées avec elle restent dans ton historique.
+              </p>
+            </>
           )}
         </div>
       </div>
@@ -800,30 +812,6 @@ export default function RoutineEditorPage() {
         </div>
       </Sheet>
 
-      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Supprimer">
-        <p className="pb-4 text-[15px] leading-relaxed text-ink-2">
-          La routine sera supprimée. Les séances déjà réalisées avec elle restent dans ton
-          historique.
-        </p>
-        <div className="space-y-2 pb-2">
-          <Button
-            variant="danger"
-            full
-            // Meme raison qu'a l'enregistrement, en plus net : revenir sur
-            // l'editeur d'une routine qui n'existe plus n'a aucun sens.
-            onClick={() =>
-              void routineRepo
-                .remove(routine.id)
-                .then(() => navigate('/seance', { replace: true }))
-            }
-          >
-            Oui, supprimer
-          </Button>
-          <Button variant="secondary" full onClick={() => setConfirmDelete(false)}>
-            Annuler
-          </Button>
-        </div>
-      </Sheet>
     </div>
   );
 }

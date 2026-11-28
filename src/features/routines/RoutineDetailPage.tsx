@@ -25,6 +25,7 @@ import { plannedSetCount, setGroups } from '@/lib/dropset';
 import { isToFailure } from '@/lib/setTypes';
 import { timeAgo } from '@/lib/timeAgo';
 import { Button, EmptyState, Stat, cx } from '@/ui/primitives';
+import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
 
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -240,6 +241,19 @@ export default function RoutineDetailPage() {
             <Share size={16} strokeWidth={2.2} />
             Partager cette séance
           </Button>
+          <div className="mt-2">
+            <ConfirmDeleteButton
+              label="Supprimer cette séance"
+              onConfirm={() => {
+                void routineRepo
+                  .remove(routine.id)
+                  .then(() => navigate('/seance', { replace: true }));
+              }}
+            />
+          </div>
+          <p className="mt-1.5 px-1 text-[13px] leading-relaxed text-ink-3">
+            Les séances déjà réalisées avec elle restent dans ton historique.
+          </p>
         </div>
       </div>
 

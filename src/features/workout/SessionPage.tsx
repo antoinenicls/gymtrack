@@ -49,6 +49,7 @@ import { isToFailure } from '@/lib/setTypes';
 import { timeAgo } from '@/lib/timeAgo';
 import { Banner, Button, EmptyState, PageTitle, Sheet, cx } from '@/ui/primitives';
 import { useAutoGrow } from '@/ui/useAutoGrow';
+import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
 import ExerciseBlock from './ExerciseBlock';
 import ExercisePicker from '@/features/exercises/ExercisePicker';
 import ExerciseDetailSheet from '@/features/exercises/ExerciseDetailSheet';
@@ -784,6 +785,21 @@ function SessionLauncher({
                   setSharing([source]);
                 }}
               />
+            </li>
+            {/* `key` sur la seance : rouvrir le menu, sur elle ou sur une
+                autre, repart d'un bouton desarme. */}
+            <li key={routineMenu.id} className="pt-2">
+              <ConfirmDeleteButton
+                label="Supprimer la séance"
+                onConfirm={() => {
+                  const source = routineMenu;
+                  setRoutineMenuOpen(false);
+                  void routineRepo.remove(source.id).then(load);
+                }}
+              />
+              <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3">
+                Les séances déjà réalisées avec elle restent dans ton historique.
+              </p>
             </li>
           </ul>
         )}

@@ -23,6 +23,7 @@ type ButtonVariant =
   | 'accent'
   | 'tinted'
   | 'danger'
+  | 'dangerStrong'
   | 'success';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -44,6 +45,9 @@ const BUTTON_STYLES: Record<ButtonVariant, string> = {
   // colore, aucune bordure.
   tinted: 'bg-accent-soft text-accent active:bg-accent-border',
   danger: 'bg-red-50 text-red-600 active:bg-red-100',
+  // Le meme, arme : rouge plein, pour un bouton qui attend son second tap
+  // (voir ConfirmDeleteButton).
+  dangerStrong: 'bg-red-600 text-white active:bg-red-700',
   success: 'bg-done text-white active:brightness-95',
 };
 

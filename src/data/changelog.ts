@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-supprimer',
+    title: 'Supprimer une séance plus vite',
+    body: 'Directement depuis son « … » dans Mes séances. Deux taps : le premier arme le bouton, le second supprime.',
+  },
+  {
     id: '2026-11-28-dupliquer',
     title: 'Dupliquer une séance ou un dossier',
     body: 'Touche « … » sur une séance ou un dossier, dans Mes séances. Un dossier se copie avec toutes ses séances.',
