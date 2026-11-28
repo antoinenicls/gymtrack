@@ -18,6 +18,7 @@ import {
   FolderInput,
   FolderPlus,
   Copy,
+  Pencil,
   ListChecks,
   MoreHorizontal,
   Plus,
@@ -139,6 +140,13 @@ function SessionLauncher({
   const [folderSheet, setFolderSheet] = useState<RoutineFolder | 'nouveau' | null>(null);
   /** Menu des actions secondaires sur la liste des seances. */
   const [listMenu, setListMenu] = useState(false);
+  /**
+   * Menu « … » d'une carte de seance. La seance visee survit a la fermeture :
+   * la feuille reste montee le temps de son animation de sortie, et se vider
+   * sous les yeux pendant qu'elle descend ferait un flash disgracieux.
+   */
+  const [routineMenu, setRoutineMenu] = useState<Routine | null>(null);
+  const [routineMenuOpen, setRoutineMenuOpen] = useState(false);
   /**
    * Dossiers replies, memorises dans les reglages.
    *
@@ -370,6 +378,21 @@ function SessionLauncher({
           >
             Lancer
           </Button>
+          {/* Le menu de la carte, comme celui des dossiers. Dupliquer n'etait
+              possible qu'en passant par le mode selection, enfoui dans le
+              « … » du haut, ou en ouvrant la seance : personne ne le trouvait
+              depuis la liste, la ou l'on regarde toutes ses seances. */}
+          <button
+            type="button"
+            onClick={() => {
+              setRoutineMenu(routine);
+              setRoutineMenuOpen(true);
+            }}
+            aria-label={`Options de la séance ${routine.name}`}
+            className="pressable -mr-1 flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-ink-3"
+          >
+            <MoreHorizontal size={18} strokeWidth={2.4} />
+          </button>
         </div>
       </li>
     );
@@ -678,7 +701,7 @@ function SessionLauncher({
               <MenuRow
                 icon={<ListChecks size={19} strokeWidth={2.3} />}
                 label="Sélectionner des séances"
-                hint="Pour en partager, déplacer ou supprimer plusieurs d’un coup."
+                hint="Pour en dupliquer, déplacer ou supprimer plusieurs d’un coup."
                 onClick={() => {
                   setListMenu(false);
                   setSelecting(true);
@@ -715,6 +738,57 @@ function SessionLauncher({
         </ul>
       </Sheet>
 
+      <Sheet
+        open={routineMenuOpen}
+        onClose={() => setRoutineMenuOpen(false)}
+        title={routineMenu?.name ?? ''}
+      >
+        {routineMenu && (
+          <ul className="space-y-2 pb-2">
+            <li>
+              {/* La copie s'ouvre dans son editeur, comme depuis la page de la
+                  seance : c'est la qu'on lui donne son nom et son dossier. */}
+              <MenuRow
+                icon={<Copy size={19} strokeWidth={2.3} />}
+                label="Dupliquer"
+                hint="Une copie à renommer ou à ranger ailleurs."
+                onClick={() => {
+                  const source = routineMenu;
+                  setRoutineMenuOpen(false);
+                  void routineRepo.duplicate(source.id).then((copy) => {
+                    if (copy) navigate(`/routines/${copy.id}/modifier`);
+                  });
+                }}
+              />
+            </li>
+            <li>
+              <MenuRow
+                icon={<Pencil size={19} strokeWidth={2.3} />}
+                label="Modifier"
+                hint="Exercices, séries, nom et dossier."
+                onClick={() => {
+                  const source = routineMenu;
+                  setRoutineMenuOpen(false);
+                  navigate(`/routines/${source.id}/modifier`);
+                }}
+              />
+            </li>
+            <li>
+              <MenuRow
+                icon={<Share size={19} strokeWidth={2.3} />}
+                label="Partager"
+                hint="Envoie-la à un ami : il l’importe dans son GymTrack."
+                onClick={() => {
+                  const source = routineMenu;
+                  setRoutineMenuOpen(false);
+                  setSharing([source]);
+                }}
+              />
+            </li>
+          </ul>
+        )}
+      </Sheet>
+
       <SessionBusySheet open={busyOpen} onClose={() => setBusyOpen(false)} />
 
       <ImportProgramSheet open={importOpen} onClose={() => setImportOpen(false)} onImported={load} />
@@ -727,6 +801,11 @@ function SessionLauncher({
 
       <FolderSheet
         target={folderSheet}
+        routineCount={
+          folderSheet && folderSheet !== 'nouveau'
+            ? routines.filter((r) => r.folderId === folderSheet.id).length
+            : 0
+        }
         onClose={() => setFolderSheet(null)}
         onChanged={load}
       />
@@ -848,10 +927,13 @@ function MenuRow({
 /** Creation, renommage et suppression d'un dossier. */
 function FolderSheet({
   target,
+  routineCount,
   onClose,
   onChanged,
 }: {
   target: RoutineFolder | 'nouveau' | null;
+  /** Seances rangees dans le dossier : ce que la duplication va copier. */
+  routineCount: number;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -894,6 +976,35 @@ function FolderSheet({
         <Button full disabled={isNew && name.trim() === ''} onClick={() => void submit()}>
           {isNew ? 'Créer le dossier' : 'Enregistrer'}
         </Button>
+
+        {/* Dupliquer entre Enregistrer et Supprimer : action sans danger, elle
+            n'a pas a voisiner avec le bouton rouge plus que necessaire. Le
+            nombre de seances est dit avant le geste, pour qu'on sache ce qui
+            va apparaitre. */}
+        {folder && !confirming && (
+          <div>
+            <Button
+              variant="secondary"
+              full
+              onClick={() => {
+                void folderRepo.duplicate(folder.id).then(() => {
+                  onChanged();
+                  onClose();
+                });
+              }}
+            >
+              <Copy size={16} strokeWidth={2.2} />
+              Dupliquer le dossier
+            </Button>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3">
+              {routineCount === 0
+                ? 'Le dossier est vide : seul le dossier sera copié.'
+                : `Copie le dossier et ${
+                    routineCount > 1 ? `ses ${routineCount} séances` : 'sa séance'
+                  }, juste en dessous.`}
+            </p>
+          </div>
+        )}
 
         {folder && (
           /* Suppression en DEUX temps. Le bouton rouge etait a un pouce du

@@ -300,6 +300,30 @@ export const workoutRepo = {
 /* Routines                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Copie d'une routine avec des identifiants tout neufs, series comprises.
+ *
+ * Commune a la duplication d'une seance et a celle d'un dossier entier : les
+ * deux ont besoin de la meme garantie (aucun id partage avec l'originale, voir
+ * `routineRepo.duplicate`). Le nom, le dossier et le rang sont repris tels
+ * quels ; c'est a l'appelant d'en decider.
+ */
+function cloneRoutine(source: Routine): Routine {
+  const now = Date.now();
+  return {
+    ...source,
+    id: newId(),
+    items: source.items.map((item) => ({
+      ...item,
+      id: newId(),
+      sets: item.sets.map((set) => ({ ...set, id: newId() })),
+    })),
+    createdAt: now,
+    updatedAt: now,
+    lastPerformedAt: null,
+  };
+}
+
 export const routineRepo = {
   /**
    * Rang choisi a la main d'abord, « modifiee en dernier » ensuite.
@@ -375,20 +399,8 @@ export const routineRepo = {
     const source = await this.get(id);
     if (!source) return undefined;
 
-    const { order: _order, ...rest } = source;
-    const copy: Routine = {
-      ...rest,
-      id: newId(),
-      name: `${source.name} (copie)`,
-      items: source.items.map((item) => ({
-        ...item,
-        id: newId(),
-        sets: item.sets.map((set) => ({ ...set, id: newId() })),
-      })),
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      lastPerformedAt: null,
-    };
+    const { order: _order, ...rest } = cloneRoutine(source);
+    const copy: Routine = { ...rest, name: `${source.name} (copie)` };
 
     await this.save(copy);
     return copy;
@@ -447,6 +459,57 @@ export const folderRepo = {
       if (folder) await tx.store.put({ ...folder, order: index });
     }
     await tx.done;
+  },
+
+  /**
+   * Copie un dossier ET toutes les seances qu'il contient.
+   *
+   * La copie se pose juste sous l'originale, pas en fin de liste : on duplique
+   * presque toujours pour derouler le bloc suivant d'un meme programme, et
+   * chercher la copie tout en bas obligerait a la remonter cran par cran.
+   *
+   * Les seances gardent leur nom et leur ordre : c'est le dossier qui porte le
+   * « (copie) ». Suffixer chacune ferait une liste de « PUSH A (copie) » a
+   * renommer une par une, alors qu'elles sont deja distinguees par leur dossier.
+   *
+   * Une seule transaction sur les deux magasins : un dossier cree sans ses
+   * seances, ou des seances rangees dans un dossier qui n'existe pas, ne
+   * doivent jamais pouvoir survivre a une interruption.
+   */
+  async duplicate(id: string): Promise<RoutineFolder | undefined> {
+    const db = await getDb();
+    const folders = await this.all();
+    const sourceIndex = folders.findIndex((f) => f.id === id);
+    const source = folders[sourceIndex];
+    if (!source) return undefined;
+
+    const copy: RoutineFolder = {
+      id: newId(),
+      name: `${source.name} (copie)`,
+      order: 0,
+      createdAt: Date.now(),
+    };
+    const ordered = [...folders];
+    ordered.splice(sourceIndex + 1, 0, copy);
+
+    const routines = (await routineRepo.all()).filter((r) => r.folderId === id);
+
+    const tx = db.transaction(['routineFolders', 'routines'], 'readwrite');
+    const folderStore = tx.objectStore('routineFolders');
+    const routineStore = tx.objectStore('routines');
+    for (const [index, folder] of ordered.entries()) {
+      await folderStore.put({ ...folder, order: index });
+    }
+    // Rang explicite pour TOUTES les copies, dans l'ordre ou l'originale les
+    // affiche : nees a la meme milliseconde, celles qui n'avaient pas de rang
+    // ne se departageraient plus par « modifiee en dernier » et la copie
+    // sortirait melangee.
+    for (const [index, routine] of routines.entries()) {
+      await routineStore.put({ ...cloneRoutine(routine), folderId: copy.id, order: index });
+    }
+    await tx.done;
+
+    return { ...copy, order: sourceIndex + 1 };
   },
 
   /**

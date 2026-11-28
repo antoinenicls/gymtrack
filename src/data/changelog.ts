@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-dupliquer',
+    title: 'Dupliquer une séance ou un dossier',
+    body: 'Touche « … » sur une séance ou un dossier, dans Mes séances. Un dossier se copie avec toutes ses séances.',
+  },
+  {
     id: '2026-11-18-quoi-de-neuf',
     title: 'Les nouveautés, à l’ouverture',
     body: 'Elles s’affichent ici une seule fois. Tu les retrouves dans Profil › Réglages.',
