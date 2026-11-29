@@ -11,7 +11,7 @@
 
 import type { Equipment, MuscleGroup } from '@/types/domain';
 
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 
 export interface SeedExercise {
   name: string;
@@ -89,6 +89,10 @@ export const SEED_EXERCISES: SeedExercise[] = [
   { name: 'Leg curl assis', muscleGroup: 'ischios', equipment: 'machine', defaultRestSec: 90 },
   { name: 'Good morning', muscleGroup: 'ischios', equipment: 'barre', defaultRestSec: 150, defaultBarWeightKg: 20 },
 
+  // Adducteurs. Ni quadriceps ni ischios : un groupe a part, a l'interieur de
+  // la cuisse, que les squats et les fentes ne sollicitent qu'en second.
+  { name: 'Adduction machine', muscleGroup: 'adducteurs', equipment: 'machine', defaultRestSec: 60 },
+
   // Fessiers
   { name: 'Hip thrust', muscleGroup: 'fessiers', equipment: 'barre', defaultRestSec: 180, defaultBarWeightKg: 20 },
   { name: 'Abduction machine', muscleGroup: 'fessiers', equipment: 'machine', defaultRestSec: 60 },
@@ -115,6 +119,7 @@ export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {
   'avant-bras': 'Avant-bras',
   quadriceps: 'Quadriceps',
   ischios: 'Ischios',
+  adducteurs: 'Adducteurs',
   fessiers: 'Fessiers',
   mollets: 'Mollets',
   abdominaux: 'Abdominaux',
@@ -131,6 +136,7 @@ export const MUSCLE_GROUP_ORDER: MuscleGroup[] = [
   'avant-bras',
   'quadriceps',
   'ischios',
+  'adducteurs',
   'fessiers',
   'mollets',
   'abdominaux',

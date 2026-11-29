@@ -18,6 +18,7 @@ export type MuscleGroup =
   | 'avant-bras'
   | 'quadriceps'
   | 'ischios'
+  | 'adducteurs'
   | 'fessiers'
   | 'mollets'
   | 'abdominaux'

@@ -118,7 +118,9 @@ export function muscleNorms(
  *
  * Les avant-bras sont ecartes : ils travaillent a chaque tirage, et un
  * programme sans exercice dedie n'a rien d'un oubli. Le cardio n'est pas un
- * muscle et n'a pas de norme en series.
+ * muscle et n'a pas de norme en series. Les adducteurs non plus : squats et
+ * fentes les font deja travailler, et bien des programmes solides n'ont aucun
+ * exercice dedie. Les signaler absents serait une fausse alerte.
  */
 export const MONITORED_GROUPS: MuscleGroup[] = [
   'pectoraux',

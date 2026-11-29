@@ -314,7 +314,7 @@ export const BALANCES: BalanceDef[] = [
     id: 'haut-bas',
     label: 'Haut / bas du corps',
     left: { label: 'Haut', groups: ['pectoraux', 'dos', 'epaules', 'biceps', 'triceps', 'avant-bras'] },
-    right: { label: 'Bas', groups: ['quadriceps', 'ischios', 'fessiers', 'mollets'] },
+    right: { label: 'Bas', groups: ['quadriceps', 'ischios', 'adducteurs', 'fessiers', 'mollets'] },
   },
 ];
 

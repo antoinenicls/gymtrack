@@ -1,5 +1,5 @@
 /**
- * Fiches d'execution : quadriceps, ischios, fessiers et mollets.
+ * Fiches d'execution : quadriceps, ischios, adducteurs, fessiers et mollets.
  */
 
 import type { ExerciseGuide } from '@/types/guide';
@@ -343,6 +343,39 @@ export const ISCHIOS_GUIDES: ExerciseGuide[] = [
     ],
     diagram: 'deadlift',
     videoQuery: 'good morning barre technique',
+  },
+];
+
+export const ADDUCTEURS_GUIDES: ExerciseGuide[] = [
+  {
+    key: 'adduction-machine',
+    summary:
+      'L’isolation des adducteurs, à l’intérieur de la cuisse. Le geste inverse de l’abduction : on ramène les genoux l’un vers l’autre.',
+    primaryMuscles: ['Adducteurs'],
+    secondaryMuscles: ['Ischios (faisceau interne)'],
+    setup: [
+      'Assis, dos plaqué au dossier, bassin au fond de l’assise.',
+      'Intérieur des genoux contre les appuis.',
+      'Règle l’ouverture de départ sur une amplitude que tu tiens sans tirer sur l’aine.',
+      'Mains sur les poignées, pieds stables.',
+    ],
+    execution: [
+      'Serre les genoux jusqu’à ce que les appuis se touchent ou presque.',
+      'Marque un temps en position fermée.',
+      'Rouvre en contrôlant, jusqu’à l’étirement réglé au départ.',
+      'Garde le dos plaqué du début à la fin.',
+    ],
+    cues: [
+      'La phase d’ouverture compte autant que la fermeture : c’est là que le muscle est étiré.',
+      'Agrandis l’ouverture de départ au fil des séances plutôt que d’emblée.',
+      'Le bassin reste immobile sur l’assise.',
+    ],
+    mistakes: [
+      'Ouverture de départ trop grande dès la première série, qui tire sur l’aine.',
+      'Retour non contrôlé, qui fait claquer la pile à chaque rep.',
+      'Buste qui se décolle du dossier pour aider à fermer.',
+    ],
+    videoQuery: 'adduction machine adducteurs technique',
   },
 ];
 
