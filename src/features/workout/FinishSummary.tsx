@@ -1,7 +1,7 @@
 /** Recapitulatif de fin de seance. */
 
 import { useEffect, useState } from 'react';
-import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Play, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import type { Exercise, Workout } from '@/types/domain';
 import { exerciseRepo, newId, routineRepo, workoutRepo } from '@/services/repositories';
 import { summarizeWorkout } from '@/lib/exports';
@@ -15,6 +15,7 @@ import { formatDuration, formatVolume, workoutAverageRpe, workoutVolume } from '
 import { Banner, Button, PrBadge, Sheet, Stat } from '@/ui/primitives';
 import { EFFORT_LABEL, formatEffortValue } from '@/lib/effort';
 import { useEffortScale } from '@/services/useEffortScale';
+import { useWorkoutStore } from './workoutStore';
 
 export default function FinishSummary({
   workout,
@@ -49,6 +50,15 @@ export default function FinishSummary({
   const discard = async (): Promise<void> => {
     await workoutRepo.remove(workout.id);
     if (workout.routineId) await routineRepo.refreshLastPerformed(workout.routineId);
+    onClose();
+  };
+
+  /**
+   * « Terminer » touche trop tot : la seance redevient la seance en cours.
+   * Le recapitulatif se ferme, la seance rouverte prend sa place.
+   */
+  const resume = async (): Promise<void> => {
+    await useWorkoutStore.getState().resume(workout.id);
     onClose();
   };
 
@@ -207,7 +217,13 @@ export default function FinishSummary({
             En BAS et derriere une confirmation : c'est la seule action de cet
             ecran qui detruise quelque chose, et elle voisine des boutons qu'on
             touche a chaque fin de seance. */}
-        <div className="border-t border-line pt-4">
+        <div className="space-y-2 border-t border-line pt-4">
+          {!discarding && (
+            <Button full variant="secondary" onClick={() => void resume()}>
+              <Play size={16} strokeWidth={2.2} />
+              Reprendre la séance
+            </Button>
+          )}
           {discarding ? (
             <div className="space-y-2">
               <p className="text-[14px] leading-relaxed text-ink-2">

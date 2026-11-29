@@ -12,6 +12,7 @@ import type {
   PersonalRecord,
   PrKind,
   RestTimerState,
+  ResumedSession,
   Routine,
   SetType,
   Workout,
@@ -61,6 +62,11 @@ interface WorkoutState {
   baseMonthRecords: Map<string, PersonalRecord>;
   hydrated: boolean;
   /**
+   * Seance terminee qu'on a rouverte, avec sa version d'origine. Null pour une
+   * seance lancee normalement.
+   */
+  resumed: ResumedSession | null;
+  /**
    * Seance repliee en barre, le temps d'aller voir ailleurs.
    *
    * Purement visuel, et volontairement NON persiste : ce qui se joue ici est
@@ -74,6 +80,11 @@ interface WorkoutState {
   setMinimized: (minimized: boolean) => void;
   startEmpty: () => Promise<void>;
   startFromRoutine: (routine: Routine) => Promise<void>;
+  /**
+   * Rouvre une seance terminee pour la finir. Refuse (false) si une seance
+   * tourne deja ou si la seance n'existe plus.
+   */
+  resume: (workoutId: string) => Promise<boolean>;
   cancel: () => Promise<void>;
   finish: () => Promise<Workout | null>;
 
@@ -147,12 +158,12 @@ async function loadBaseMonthRecords(startedAt: number): Promise<Map<string, Pers
 export const useWorkoutStore = create<WorkoutState>((set, get) => {
   /** Persiste l'etat courant. Appele apres chaque mutation, sans exception. */
   const persist = async (): Promise<void> => {
-    const { workout, restTimer } = get();
+    const { workout, restTimer, resumed } = get();
     if (!workout) {
       await activeSessionRepo.clear();
       return;
     }
-    await activeSessionRepo.save({ workout, restTimer });
+    await activeSessionRepo.save({ workout, restTimer, ...(resumed && { resumed }) });
   };
 
   const mutateWorkout = async (fn: (draft: Workout) => void): Promise<void> => {
@@ -231,6 +242,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
     baseRecords: new Map(),
     baseMonthRecords: new Map(),
     hydrated: false,
+    resumed: null,
     minimized: false,
 
     async hydrate() {
@@ -242,6 +254,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       set({
         workout: session?.workout ?? null,
         restTimer: session?.restTimer ?? null,
+        resumed: session?.resumed ?? null,
         baseRecords,
         baseMonthRecords,
         hydrated: true,
@@ -269,6 +282,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
           durationSec: null,
         },
         restTimer: null,
+        resumed: null,
         baseRecords,
         baseMonthRecords,
         minimized: false,
@@ -320,6 +334,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
           durationSec: null,
         },
         restTimer: null,
+        resumed: null,
         baseRecords,
         baseMonthRecords,
         minimized: false,
@@ -327,8 +342,76 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       await persist();
     },
 
+    /**
+     * Rouvre une seance terminee trop tot.
+     *
+     * Le cas vecu : on touche « Terminer » alors qu'il restait des exercices.
+     * La seance quitte l'historique et redevient la seance en cours, series
+     * validees comprises ; la terminer a nouveau l'y remet, completee.
+     *
+     * L'ordre des ecritures protege les donnees : la seance en cours est
+     * persistee AVANT que l'historique ne la perde. Un telephone qui meurt
+     * entre les deux la retrouve au pire aux deux endroits, jamais a aucun.
+     */
+    async resume(workoutId) {
+      if (get().workout) return false;
+      const original = await workoutRepo.get(workoutId);
+      if (!original) return false;
+
+      // Points de depart des badges PR : l'historique SANS cette seance, sinon
+      // ses propres series se battraient elles-memes et perdraient leur badge.
+      const others = (await workoutRepo.all()).filter((w) => w.id !== original.id);
+      const baseRecords = new Map(rebuildRecords(others).map((r) => [r.exerciseId, r]));
+      const baseMonthRecords = new Map(
+        monthRecords(others, original.startedAt).map((r) => [r.exerciseId, r]),
+      );
+
+      set({
+        workout: {
+          ...original,
+          endedAt: null,
+          durationSec: null,
+          entries: original.entries.map(cloneEntry),
+        },
+        restTimer: null,
+        resumed: { original, resumedAt: Date.now() },
+        baseRecords,
+        baseMonthRecords,
+        minimized: false,
+      });
+      await persist();
+
+      await workoutRepo.remove(original.id);
+      if (original.routineId) await routineRepo.refreshLastPerformed(original.routineId);
+
+      // La suppression a recalcule les records sur l'historique restant : on y
+      // reporte ceux de la seance reprise, comme pendant n'importe quelle
+      // seance en cours, pour que le Profil ne les perde pas en attendant.
+      for (const entry of get().workout?.entries ?? []) {
+        await rewritePrs(entry.id, () => {});
+      }
+      return true;
+    },
+
+    /**
+     * Annule la seance en cours.
+     *
+     * Une seance REPRISE n'est pas jetee : elle retourne dans l'historique
+     * telle qu'elle etait avant la reprise. Annuler doit defaire la reprise,
+     * pas effacer une seance que l'athlete avait bel et bien faite.
+     */
     async cancel() {
-      set({ workout: null, restTimer: null, minimized: false });
+      const { resumed } = get();
+      set({ workout: null, restTimer: null, resumed: null, minimized: false });
+      if (resumed) {
+        await workoutRepo.save(resumed.original);
+        if (resumed.original.routineId) {
+          await routineRepo.refreshLastPerformed(resumed.original.routineId);
+        }
+      }
+      // Dans les deux cas, les records ecrits pendant la seance n'ont plus de
+      // seance pour les porter : on les reconstruit sur l'historique.
+      await recordRepo.recompute();
       await activeSessionRepo.clear();
     },
 
@@ -348,7 +431,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         ...workout,
         entries,
         endedAt,
-        durationSec: Math.round((endedAt - workout.startedAt) / 1000),
+        durationSec: Math.round((endedAt - sessionClockStart(workout, get().resumed)) / 1000),
       };
 
       // Un record de volume par exercice se juge sur la seance complete,
@@ -372,7 +455,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         }
       }
 
-      set({ workout: null, restTimer: null, minimized: false });
+      set({ workout: null, restTimer: null, resumed: null, minimized: false });
       await activeSessionRepo.clear();
       return finished.entries.length > 0 ? finished : null;
     },
@@ -785,6 +868,19 @@ function defaultSessionName(): string {
   if (hour < 12) return 'Séance du matin';
   if (hour < 18) return 'Séance de l’après-midi';
   return 'Séance du soir';
+}
+
+/**
+ * Origine du chrono de seance.
+ *
+ * Le debut reel pour une seance normale. Pour une seance reprise, un debut
+ * FICTIF qui fait repartir le chrono de la duree deja faite : le temps passe
+ * entre la fausse fin et la reprise n'a pas ete passe a s'entrainer, il ne
+ * doit ni s'afficher ni gonfler la duree enregistree.
+ */
+export function sessionClockStart(workout: Workout, resumed: ResumedSession | null): number {
+  if (!resumed) return workout.startedAt;
+  return resumed.resumedAt - (resumed.original.durationSec ?? 0) * 1000;
 }
 
 /** Nombre de series validees, utile pour les compteurs d'en-tete. */

@@ -16,7 +16,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronUp } from 'lucide-react';
-import { doneSetCount, useWorkoutStore } from './workoutStore';
+import { doneSetCount, sessionClockStart, useWorkoutStore } from './workoutStore';
 import { formatElapsed } from '@/lib/metrics';
 
 export default function MiniSessionBar() {
@@ -25,7 +25,8 @@ export default function MiniSessionBar() {
   const setMinimized = useWorkoutStore((s) => s.setMinimized);
   const navigate = useNavigate();
 
-  const startedAt = workout?.startedAt ?? null;
+  const resumed = useWorkoutStore((s) => s.resumed);
+  const startedAt = workout ? sessionClockStart(workout, resumed) : null;
   const [elapsed, setElapsed] = useState(0);
 
   // Meme calcul que le chrono de l'en-tete de seance : derive de `startedAt`

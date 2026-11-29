@@ -9,6 +9,16 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-29-reprendre',
+    title: 'Reprendre une séance terminée',
+    body: 'Terminée trop tôt ? « Reprendre la séance » depuis le récapitulatif ou l’historique, puis finis-la normalement.',
+  },
+  {
+    id: '2026-11-29-adducteurs',
+    title: 'Catégorie Adducteurs',
+    body: 'Un groupe à part, avec l’adduction machine. Tes exercices existants se déplacent depuis leur fiche.',
+  },
+  {
     id: '2026-11-28-supprimer',
     title: 'Supprimer une séance plus vite',
     body: 'Directement depuis son « … » dans Mes séances. Deux taps : le premier arme le bouton, le second supprime.',

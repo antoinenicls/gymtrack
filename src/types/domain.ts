@@ -369,7 +369,22 @@ export interface ActiveSession {
   workout: Workout;
   /** Chrono de recuperation en cours, s'il y en a un. */
   restTimer: RestTimerState | null;
+  /** Presente quand la seance est une seance terminee qu'on a reprise. */
+  resumed?: ResumedSession;
   updatedAt: number;
+}
+
+/**
+ * Seance terminee trop tot, rouverte pour la finir.
+ *
+ * On garde la version d'origine telle qu'elle etait dans l'historique : la
+ * reprise la retire de l'historique le temps de la seance, et annuler la
+ * reprise doit l'y remettre a l'identique, pas la perdre.
+ */
+export interface ResumedSession {
+  original: Workout;
+  /** Moment de la reprise : le chrono repart de la duree deja faite. */
+  resumedAt: number;
 }
 
 export interface RestTimerState {

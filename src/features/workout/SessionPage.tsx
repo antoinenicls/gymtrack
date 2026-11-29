@@ -41,7 +41,7 @@ import {
   workoutRepo,
 } from '@/services/repositories';
 import { useExerciseRevision } from '@/services/useExerciseRevision';
-import { useWorkoutStore } from './workoutStore';
+import { sessionClockStart, useWorkoutStore } from './workoutStore';
 import { prFeedback, tapFeedback } from '@/services/feedback';
 import { entryWorkingSetCount, formatElapsed, workingSets, workoutVolume } from '@/lib/metrics';
 import { setGroups } from '@/lib/dropset';
@@ -1110,13 +1110,15 @@ function LiveWorkout({
   }, []);
 
   // Chrono global : derive de startedAt, jamais decremente, pour rester juste
-  // apres une mise en veille de l'ecran.
+  // apres une mise en veille de l'ecran. Une seance reprise repart de la
+  // duree deja faite (cf. sessionClockStart).
+  const clockStart = sessionClockStart(workout, store.resumed);
   useEffect(() => {
-    const tick = (): void => setElapsed(Math.floor((Date.now() - workout.startedAt) / 1000));
+    const tick = (): void => setElapsed(Math.floor((Date.now() - clockStart) / 1000));
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [workout.startedAt]);
+  }, [clockStart]);
 
   const exerciseIds = workout.entries.map((e) => e.exerciseId).join(',');
 
@@ -1383,7 +1385,7 @@ function LiveWorkout({
             </Button>
           )}
           <Button variant="danger" full onClick={() => setCancelOpen(true)}>
-            Annuler la séance
+            {store.resumed ? 'Annuler la reprise' : 'Annuler la séance'}
           </Button>
         </div>
       </div>
@@ -1428,10 +1430,15 @@ function LiveWorkout({
         }}
       />
 
-      <Sheet open={cancelOpen} onClose={() => setCancelOpen(false)} title="Annuler la séance">
+      <Sheet
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title={store.resumed ? 'Annuler la reprise' : 'Annuler la séance'}
+      >
         <p className="pb-4 text-[15px] leading-relaxed text-ink-2">
-          Tout ce que tu as enregistré depuis le début de cette séance sera perdu, y compris les
-          séries déjà validées. Cette action est définitive.
+          {store.resumed
+            ? 'La séance retourne dans ton historique telle qu’elle était avant la reprise. Ce que tu as ajouté ou modifié depuis sera perdu.'
+            : 'Tout ce que tu as enregistré depuis le début de cette séance sera perdu, y compris les séries déjà validées. Cette action est définitive.'}
         </p>
         <div className="space-y-2 pb-2">
           <Button
@@ -1442,7 +1449,7 @@ function LiveWorkout({
               setCancelOpen(false);
             }}
           >
-            Oui, annuler la séance
+            {store.resumed ? 'Oui, annuler la reprise' : 'Oui, annuler la séance'}
           </Button>
           <Button variant="secondary" full onClick={() => setCancelOpen(false)}>
             Continuer la séance

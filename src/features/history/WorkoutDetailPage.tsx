@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ChevronLeft, Trash2 } from 'lucide-react';
+import { ArrowDown, ChevronLeft, Play, Trash2 } from 'lucide-react';
 import type { Exercise, Workout } from '@/types/domain';
 import { exerciseRepo, workoutRepo } from '@/services/repositories';
 import {
@@ -20,6 +20,8 @@ import { SupersetGroup, SupersetTag } from '@/ui/SupersetGroup';
 import { Button, EmptyState, PrBadge, Sheet, Stat, cx } from '@/ui/primitives';
 import { EFFORT_LABEL, formatEffort, formatEffortValue } from '@/lib/effort';
 import { useEffortScale } from '@/services/useEffortScale';
+import { useWorkoutStore } from '@/features/workout/workoutStore';
+import SessionBusySheet from '@/features/workout/SessionBusySheet';
 
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -34,12 +36,23 @@ export default function WorkoutDetailPage() {
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [exercises, setExercises] = useState<Map<string, Exercise>>(new Map());
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /**
+   * Seule la DERNIERE seance se reprend. Le besoin est celui d'une seance
+   * terminee par erreur, qui est par definition la plus recente ; rouvrir une
+   * seance plus ancienne ferait juger ses records contre des seances venues
+   * apres elle.
+   */
+  const [isLatest, setIsLatest] = useState(false);
+  const [busyOpen, setBusyOpen] = useState(false);
+  const activeWorkout = useWorkoutStore((s) => s.workout);
+  const resume = useWorkoutStore((s) => s.resume);
   const effortScale = useEffortScale();
 
   useEffect(() => {
     void (async () => {
       if (!workoutId) return;
       setWorkout((await workoutRepo.get(workoutId)) ?? null);
+      setIsLatest((await workoutRepo.all())[0]?.id === workoutId);
       setExercises(new Map((await exerciseRepo.all()).map((e) => [e.id, e])));
     })();
   }, [workoutId]);
@@ -202,11 +215,33 @@ export default function WorkoutDetailPage() {
       </div>
 
       <div className="mt-8 space-y-2 px-4">
+        {isLatest && (
+          <Button
+            variant="secondary"
+            full
+            onClick={() => {
+              if (activeWorkout) {
+                setBusyOpen(true);
+                return;
+              }
+              void resume(workout.id).then((ok) => {
+                // replace : la page de detail ne mene plus nulle part, la
+                // seance a quitte l'historique le temps d'etre finie.
+                if (ok) navigate('/seance', { replace: true });
+              });
+            }}
+          >
+            <Play size={16} strokeWidth={2.2} />
+            Reprendre cette séance
+          </Button>
+        )}
         <Button variant="danger" full onClick={() => setConfirmDelete(true)}>
           <Trash2 size={16} strokeWidth={2.2} />
           Supprimer cette séance
         </Button>
       </div>
+
+      <SessionBusySheet open={busyOpen} onClose={() => setBusyOpen(false)} />
 
       <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Supprimer la séance">
         <p className="pb-4 text-[15px] leading-relaxed text-ink-2">
