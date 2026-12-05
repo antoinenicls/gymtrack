@@ -1527,7 +1527,9 @@ function LiveWorkout({
             // Un exercice sans aucune serie n'a plus de sens : c'est l'exercice
             // entier qu'on retire alors, depuis son propre menu.
             canDelete={(entry?.sets.length ?? 0) > 1}
-            confirmDelete={target.done}
+            // Toujours en deux taps pendant la seance : supprimer une serie
+            // par megarde, validee ou non, coupait le fil de l'entrainement.
+            confirmDelete
           />
         );
       })()}

@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-confirmer-suppression',
+    title: 'Plus de suppression par mégarde',
+    body: 'En séance, supprimer une série ou retirer un exercice demande deux touches : la première passe le bouton au rouge, la seconde confirme.',
+  },
+  {
     id: '2026-12-05-repos-defaut',
     title: 'Ton repos par défaut',
     body: 'Dans les réglages, choisis un même temps de repos pour tous les exercices que tu ajoutes, ou garde celui adapté à chaque exercice.',

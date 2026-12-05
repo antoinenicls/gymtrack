@@ -13,6 +13,7 @@ import { useWorkoutStore } from './workoutStore';
 import { suggestProgression } from '@/lib/progression';
 import { Banner, Button, Sheet } from '@/ui/primitives';
 import RestPicker from './RestPicker';
+import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
 
 export default function ExerciseMenu({
   entryId,
@@ -101,17 +102,18 @@ export default function ExerciseMenu({
               Déplacer les exercices
             </Button>
           )}
-          <Button
-            variant="danger"
-            full
-            onClick={() => {
+          {/* En deux taps, comme la suppression d'une serie : retirer un
+              exercice efface d'un coup toutes ses series, faites comprises.
+              Le premier tap passe le bouton au rouge plein. */}
+          <ConfirmDeleteButton
+            label="Retirer de la séance"
+            confirmLabel="Toucher encore pour retirer"
+            icon={<Trash2 size={17} strokeWidth={2.2} />}
+            onConfirm={() => {
               void store.removeEntry(entry.id);
               onClose();
             }}
-          >
-            <Trash2 size={17} strokeWidth={2.2} />
-            Retirer de la séance
-          </Button>
+          />
         </div>
 
         <p className="text-[13px] leading-relaxed text-ink-3">

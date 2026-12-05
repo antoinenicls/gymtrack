@@ -9,11 +9,14 @@
  * Remplace le glissement de droite a gauche : un geste qu'il fallait deviner,
  * qui n'affichait rien tant qu'on ne l'avait pas commence, et qui supprimait
  * au-dela d'un certain elan. Ici l'action est ecrite, on la lit avant de la
- * declencher, et une serie deja validee demande une confirmation.
+ * declencher, et elle peut demander une confirmation en deux taps.
  */
 
+/** Un premier tap laisse sans suite ne compte plus comme confirmation. */
+const DISARM_AFTER_MS = 4000;
+
 import { BetweenHorizontalStart, Check, CornerDownRight, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { SetType } from '@/types/domain';
 import { FAILURE_ICON, TYPE_ICON } from '@/lib/setTypes';
@@ -54,7 +57,11 @@ export default function SetMenu({
   onInsertBefore,
   onDelete,
   canDelete = true,
-  /** Une serie deja validee porte un resultat : on demande confirmation. */
+  /**
+   * Suppression en deux taps : le premier passe le bouton au rouge plein, le
+   * second supprime. Toujours vrai en seance, ou une serie effacee par un
+   * pouce qui ripe ne se recupere pas.
+   */
   confirmDelete = false,
 }: {
   current: SetType;
@@ -76,7 +83,12 @@ export default function SetMenu({
   canDelete?: boolean;
   confirmDelete?: boolean;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return undefined;
+    const timer = window.setTimeout(() => setArmed(false), DISARM_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
 
   // Portail sur le body, pour la meme raison que Sheet : sinon la barre
   // d'onglets se peint par-dessus sur Safari iOS.
@@ -225,45 +237,32 @@ export default function SetMenu({
 
         {onDelete && (
           <div className="border-t border-line">
-            {confirming ? (
-              <div className="flex">
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  className="min-h-[52px] flex-1 border-r border-line font-display text-[15px] font-bold text-ink-2 active:bg-alt"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDelete();
-                    onClose();
-                  }}
-                  className="min-h-[52px] flex-1 font-display text-[15px] font-bold text-red-600 active:bg-red-50"
-                >
-                  Supprimer
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                disabled={!canDelete}
-                onClick={() => {
-                  if (confirmDelete) return setConfirming(true);
-                  onDelete();
-                  onClose();
-                }}
-                className={cx(
-                  'flex min-h-[52px] w-full items-center justify-center gap-2',
-                  'font-display text-[15px] font-bold text-red-600 active:bg-red-50',
-                  'disabled:text-ink-3 disabled:active:bg-transparent',
-                )}
-              >
-                <Trash2 size={17} strokeWidth={2.2} />
-                {canDelete ? 'Supprimer la série' : 'Dernière série de l’exercice'}
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={!canDelete}
+              aria-live="polite"
+              onClick={() => {
+                if (confirmDelete && !armed) return setArmed(true);
+                setArmed(false);
+                onDelete();
+                onClose();
+              }}
+              className={cx(
+                'flex min-h-[52px] w-full items-center justify-center gap-2',
+                'font-display text-[15px] font-bold transition-colors duration-200',
+                'disabled:text-ink-3 disabled:active:bg-transparent',
+                armed
+                  ? 'bg-red-600 text-white active:bg-red-700'
+                  : 'text-red-600 active:bg-red-50',
+              )}
+            >
+              <Trash2 size={17} strokeWidth={2.2} />
+              {!canDelete
+                ? 'Dernière série de l’exercice'
+                : armed
+                  ? 'Toucher encore pour supprimer'
+                  : 'Supprimer la série'}
+            </button>
           </div>
         )}
       </div>
