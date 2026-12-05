@@ -48,7 +48,7 @@ import { isToFailure } from '@/lib/setTypes';
 import { timeAgo } from '@/lib/timeAgo';
 import { Banner, Button, EmptyState, PageTitle, Sheet, cx } from '@/ui/primitives';
 import { useAutoGrow } from '@/ui/useAutoGrow';
-import { MoveBar, MoveButton, MoveCard, SortableList, jiggleStyle } from '@/ui/Sortable';
+import { MoveBar, MoveCard, SortableList, jiggleStyle } from '@/ui/Sortable';
 import { useSortable } from '@/ui/useSortable';
 import { moveItem } from '@/lib/moveItem';
 import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
@@ -484,7 +484,6 @@ function SessionLauncher({
               {/* Teinte et non plein : le bouton plein de cet ecran, c'est
                   « Démarrer une séance vide ». Trois pavés bleus empilés se
                   disputaient l'oeil sans qu'aucun ne dise plus lequel compte. */}
-              {canMove && <MoveButton onClick={() => setOrdering(true)} />}
               <Button
                 variant="tinted"
                 className="h-9 min-h-0 shrink-0 gap-1 px-3.5 text-[14px]"

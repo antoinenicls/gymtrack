@@ -97,9 +97,18 @@ async function glisser(locator, dy) {
   await page.waitForTimeout(500);
 }
 
-// Entree dans le mode « Déplacer », par le bouton d'en-tete.
-const entree = page.getByRole('button', { name: 'Déplacer', exact: true });
-check('bouton « Déplacer » present en tete de Mes séances', (await entree.count()) === 1);
+// Pas de bouton « Déplacer » en tete de liste : il vit dans le menu « … »,
+// et un second exemplaire a cote de « Créer » rognait le titre.
+check(
+  'aucun bouton « Déplacer » en tete de Mes séances',
+  (await page.getByRole('button', { name: 'Déplacer', exact: true }).count()) === 0,
+);
+
+// Entree dans le mode « Déplacer », par le menu « … » de Mes séances.
+await page.getByRole('button', { name: 'Autres actions sur mes séances' }).click();
+await page.waitForTimeout(400);
+const entree = page.getByRole('button', { name: /^Déplacer/ });
+check('« Déplacer » présent dans le menu Mes séances', (await entree.count()) === 1);
 await entree.click();
 await page.waitForTimeout(400);
 
