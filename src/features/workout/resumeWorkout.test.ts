@@ -41,12 +41,33 @@ async function seanceTerminee(): Promise<string> {
   return finished!.id;
 }
 
+const BENCH: Exercise = { ...SQUAT, id: 'ex-bench', name: 'Développé couché', muscleGroup: 'pectoraux' };
+
+/**
+ * Seance terminee trop tot : 1 serie de squat faite sur 3 prevues, et le
+ * developpe couche (avec sa note) pas encore commence.
+ */
+async function seanceInterrompue(): Promise<string> {
+  await store().startEmpty();
+  await store().addExercises([SQUAT.id, BENCH.id]);
+  const [squat, bench] = store().workout!.entries;
+  const first = squat!.sets[0]!.id;
+  await store().updateSet(squat!.id, first, { weightKg: 100, reps: 5 });
+  await store().addSet(squat!.id);
+  await store().addSet(squat!.id);
+  await store().setEntryNotes(bench!.id, 'Prise serrée');
+  await store().toggleSetDone(squat!.id, first);
+  const finished = await store().finish();
+  return finished!.id;
+}
+
 describe('reprise d’une seance terminee', () => {
   beforeEach(async () => {
     await store().cancel();
     await recordRepo.clear();
     for (const w of await workoutRepo.all()) await workoutRepo.remove(w.id);
     await exerciseRepo.save(SQUAT);
+    await exerciseRepo.save(BENCH);
   });
 
   it('rouvre la seance avec ses series validees et la retire de l’historique', async () => {
@@ -99,6 +120,69 @@ describe('reprise d’une seance terminee', () => {
     await store().startEmpty();
     expect(await store().resume(id)).toBe(false);
     expect(await workoutRepo.get(id)).toBeDefined();
+  });
+
+  it('reprend avec ce qui restait a faire : series prevues et exercices pas commences', async () => {
+    const id = await seanceInterrompue();
+    // L'historique, lui, ne garde que le realise.
+    const saved = (await workoutRepo.get(id))!;
+    expect(saved.entries).toHaveLength(1);
+    expect(saved.entries[0]!.sets).toHaveLength(1);
+
+    await store().resume(id);
+
+    const [squat, bench] = store().workout!.entries;
+    expect(squat!.exerciseId).toBe(SQUAT.id);
+    expect(squat!.sets.map((s) => [s.weightKg, s.reps, s.done])).toEqual([
+      [100, 5, true],
+      [100, 5, false],
+      [100, 5, false],
+    ]);
+    expect(squat!.sets[0]!.prKinds).toContain('charge');
+    expect(bench!.exerciseId).toBe(BENCH.id);
+    expect(bench!.notes).toBe('Prise serrée');
+    expect(bench!.sets[0]!.done).toBe(false);
+    expect(store().workout!.entries.map((e) => e.order)).toEqual([0, 1]);
+    // Le cliche ne suit pas dans la seance en cours : il appartient a la fin.
+    expect(store().workout!.plannedEntries).toBeUndefined();
+    expect((await activeSessionRepo.get())?.workout.entries).toHaveLength(2);
+  });
+
+  it('terminer a nouveau n’enregistre que le realise, et garde le nouveau reste', async () => {
+    const id = await seanceInterrompue();
+    await store().resume(id);
+    const squat = store().workout!.entries[0]!;
+    await store().toggleSetDone(squat.id, squat.sets[1]!.id);
+    await store().finish();
+
+    const saved = (await workoutRepo.get(id))!;
+    expect(saved.entries).toHaveLength(1);
+    expect(saved.entries[0]!.sets).toHaveLength(2);
+    expect(saved.plannedEntries?.map((e) => e.sets.length)).toEqual([3, 1]);
+
+    // Et une seconde reprise retrouve toujours tout.
+    await store().resume(id);
+    expect(store().workout!.entries.map((e) => e.sets.filter((s) => s.done).length)).toEqual([2, 0]);
+  });
+
+  it('une seance faite en entier ne garde pas de reste', async () => {
+    const id = await seanceTerminee();
+    expect((await workoutRepo.get(id))!.plannedEntries).toBeUndefined();
+  });
+
+  it('annuler la reprise remet la seance d’origine, reste compris', async () => {
+    const id = await seanceInterrompue();
+    const before = await workoutRepo.get(id);
+    await store().resume(id);
+    await store().cancel();
+    expect(await workoutRepo.get(id)).toEqual(before);
+  });
+
+  it('un exercice supprime du catalogue entre-temps ne revient pas sans nom', async () => {
+    const id = await seanceInterrompue();
+    await exerciseRepo.remove(BENCH.id);
+    await store().resume(id);
+    expect(store().workout!.entries.map((e) => e.exerciseId)).toEqual([SQUAT.id]);
   });
 
   it('le chrono repart de la duree deja faite, pas du debut reel', () => {

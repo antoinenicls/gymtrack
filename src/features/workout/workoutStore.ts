@@ -366,12 +366,30 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         monthRecords(others, original.startedAt).map((r) => [r.exerciseId, r]),
       );
 
+      /**
+       * On repart de l'ecran tel qu'on l'avait quitte, pas du seul realise :
+       * les series et les exercices qu'il restait a faire reviennent a leur
+       * place, avec leurs notes. Une seance terminee avant que ce cliche
+       * n'existe n'a que son realise, on repart alors de lui.
+       *
+       * Un exercice supprime du catalogue entre-temps ne revient pas : il
+       * s'afficherait sans nom. Seuls ceux qui n'avaient rien de fait sont
+       * concernes, les autres sont dans `entries` et le catalogue les garde.
+       */
+      const known = new Set((await exerciseRepo.all()).map((e) => e.id));
+      const { plannedEntries, ...done } = original;
+      const screen = (plannedEntries ?? original.entries).filter(
+        (entry) =>
+          known.has(entry.exerciseId) ||
+          original.entries.some((kept) => kept.id === entry.id),
+      );
+
       set({
         workout: {
-          ...original,
+          ...done,
           endedAt: null,
           durationSec: null,
-          entries: original.entries.map(cloneEntry),
+          entries: screen.map(cloneEntry).map((entry, order) => ({ ...entry, order })),
         },
         restTimer: null,
         resumed: { original, resumedAt: Date.now() },
@@ -427,12 +445,20 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         .filter((entry) => entry.sets.length > 0);
 
       const endedAt = Date.now();
+      // Ce qui restait a faire est garde a part, pour qu'une reprise retrouve
+      // l'ecran tel qu'on l'a quitte. Seulement s'il restait quelque chose :
+      // une seance faite en entier n'a rien a y ajouter.
+      const leftovers =
+        entries.length !== workout.entries.length ||
+        workout.entries.some((entry) => performedSets(entry).length !== entry.sets.length);
       const finished: Workout = {
         ...workout,
         entries,
         endedAt,
         durationSec: Math.round((endedAt - sessionClockStart(workout, get().resumed)) / 1000),
       };
+      if (leftovers) finished.plannedEntries = workout.entries.map(cloneEntry);
+      else delete finished.plannedEntries;
 
       // Un record de volume par exercice se juge sur la seance complete,
       // donc seulement maintenant.

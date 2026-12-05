@@ -134,6 +134,21 @@ export interface Workout {
    * ou reprise le lendemain donnerait un chiffre absurde.
    */
   durationSec: number | null;
+  /**
+   * La seance telle qu'elle etait a l'ecran au moment de « Terminer », series
+   * et exercices NON faits compris.
+   *
+   * `entries` ne garde que le realise, et c'est voulu : les statistiques ne
+   * doivent rien voir d'autre. Mais reprendre une seance terminee trop tot
+   * repartait alors de ce seul realise, et tout ce qui restait a faire (series
+   * prevues, exercices pas encore commences, leurs notes) avait disparu. Ce
+   * champ ne sert QU'A la reprise : rien d'autre ne le lit.
+   *
+   * Optionnel et purement additif : absent des seances d'avant, et absent
+   * quand tout ce qui etait a l'ecran a ete fait. Aucune migration, et un
+   * code plus ancien l'ignore.
+   */
+  plannedEntries?: WorkoutEntry[];
 }
 
 /**

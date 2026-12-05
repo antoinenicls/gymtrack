@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-reprendre-reste',
+    title: 'La reprise retrouve tout',
+    body: 'Reprendre une séance la rouvre telle que tu l’avais laissée : séries pas encore faites, exercices pas commencés et leurs notes compris.',
+  },
+  {
     id: '2026-11-29-reprendre',
     title: 'Reprendre une séance terminée',
     body: 'Terminée trop tôt ? « Reprendre la séance » depuis le récapitulatif ou l’historique, puis finis-la normalement.',
