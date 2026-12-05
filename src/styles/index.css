@@ -149,3 +149,22 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Mode « Déplacer » (repris de StretchTrack) : les cartes frémissent, comme
+   les apps de l'écran d'accueil d'iOS quand on peut les déplacer. L'angle est
+   petit parce que les cartes sont larges : un degré au centre, c'est plusieurs
+   pixels au bord. Chaque carte reçoit un décalage (style en ligne) pour ne pas
+   battre en rythme avec ses voisines, ce qui ferait mécanique. */
+@keyframes jiggle {
+  0%, 100% { transform: rotate(-0.55deg) translateY(0.3px); }
+  50% { transform: rotate(0.55deg) translateY(-0.3px); }
+}
+.jiggle {
+  animation: jiggle 0.28s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+/* Carte soulevée : elle cesse de frémir et passe au-dessus des autres. */
+.lifted {
+  animation: none;
+  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.06);
+}

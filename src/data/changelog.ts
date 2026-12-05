@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-deplacer',
+    title: 'Déplacer au doigt',
+    body: 'Fini les flèches : touche « Déplacer », les cartes frémissent, maintiens-en une et fais-la glisser à sa place. Pour tes séances, tes dossiers, les exercices d’une séance et les cartes d’analyse.',
+  },
+  {
     id: '2026-12-05-pictos-series',
     title: 'Types de série plus lisibles',
     body: 'Fini W, D et F : une flamme pour l’échauffement, une courbe qui descend pour la dégressive, et une tête de mort rouge en coin pour une série à l’échec.',

@@ -19,7 +19,7 @@ const steps = [];
 let failures = 0;
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ ...devices['iPhone 13'] });
+const context = await browser.newContext({ ...devices['Pixel 5'] });
 const page = await context.newPage();
 
 page.on('console', (m) => { if (m.type() === 'error') errors.push(`[console] ${m.text()}`); });
@@ -72,6 +72,26 @@ const step = async (name, fn) => {
 
 /** Fermeture explicite, demandee par l'etape qui a ouvert la feuille. */
 const close = async () => { await closeSheets(); };
+
+/** Mode « Déplacer » : maintient la premiere carte et la glisse d'un cran vers le bas. */
+const descendrePremiere = async () => {
+  const cards = page.locator('li .jiggle');
+  const a = await cards.nth(0).boundingBox();
+  const b = await cards.nth(1).boundingBox();
+  const x = a.x + a.width / 2;
+  const y = a.y + a.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(350);
+  const dy = b.y - a.y + 6;
+  for (let i = 1; i <= 12; i += 1) {
+    await page.mouse.move(x, y + (dy * i) / 12);
+    await page.waitForTimeout(16);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+};
+const titresCartes = () => page.locator('li .jiggle .font-display').allInnerTexts();
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
@@ -191,15 +211,15 @@ await step('Seance : note en un seul appui', async () => {
 });
 
 await step('Seance : reorganisation', async () => {
-  await page.getByRole('button', { name: 'Réorganiser les exercices' }).click();
-  await page.waitForTimeout(900);
-  const names = () => page.locator('li p.font-semibold').allInnerTexts();
-  const before = await names();
-  await page.getByRole('button', { name: /^Descendre / }).first().click();
-  await page.waitForTimeout(600);
-  if (JSON.stringify(before) === JSON.stringify(await names())) throw new Error('ordre inchange');
+  await page.getByRole('button', { name: 'Déplacer les exercices' }).click();
+  await page.waitForTimeout(1800);
+  const before = await titresCartes();
+  await shot('reorder-avant');
+  await descendrePremiere();
   await shot('reorder');
-  await close();
+  const after = await titresCartes();
+  if (JSON.stringify(before) === JSON.stringify(after)) throw new Error('ordre inchange ' + JSON.stringify(before));
+  await page.getByRole('button', { name: 'OK' }).click();
 });
 
 await step('Seance : menu « … » de l exercice', async () => {
@@ -222,7 +242,7 @@ await step('Seance : superset', async () => {
 });
 
 await step('Seance : calculateur de disques', async () => {
-  await page.locator('header button').first().click();
+  await page.getByRole('button', { name: 'Calculateur de disques' }).click();
   await page.waitForTimeout(900);
   await shot('disques');
   if (!/barre/i.test(await page.locator('body').innerText())) throw new Error('calculateur vide');
@@ -281,26 +301,30 @@ await step('Editeur : menu « … » allege', async () => {
   const body = await page.locator('body').innerText();
   if (!/temps de repos/i.test(body)) throw new Error('repos absent');
   if (/Monter|Descendre/.test(body)) throw new Error('fleches encore dans le menu');
+  if (!/Déplacer les exercices/.test(body)) throw new Error('« Déplacer » absent du menu');
   await shot('editeur-menu');
   await close();
 });
 
 await step('Editeur : reorganisation', async () => {
-  await page.getByRole('button', { name: 'Réorganiser les exercices' }).click();
+  await page.getByRole('button', { name: 'Déplacer les exercices' }).last().click();
   await page.waitForTimeout(900);
-  await page.getByRole('button', { name: /^Descendre / }).first().click();
-  await page.waitForTimeout(600);
+  const before = await titresCartes();
+  await descendrePremiere();
+  if (JSON.stringify(before) === JSON.stringify(await titresCartes())) throw new Error('ordre inchange');
   await shot('editeur-reorder');
-  await close();
+  await page.getByRole('button', { name: 'OK' }).click();
 });
 
 await step('Editeur : cible + type de serie', async () => {
   await page.locator('input[aria-label*="Charge cible"]').first().fill('80');
   await page.waitForTimeout(400);
-  await page.locator('button[aria-label^="Série 1, type"]').first().click();
+  await page.locator('button[aria-label^="Série 1,"]').first().click();
   await page.waitForTimeout(900);
   await shot('type-serie');
-  await close();
+  // Le menu de serie est une modale centree : son voile se touche a cote.
+  await page.mouse.click(8, 120);
+  await page.waitForTimeout(400);
 });
 
 await step('Editeur : enregistrement', async () => {
@@ -319,9 +343,13 @@ await step('Analyse : personnaliser', async () => {
   if ((await btn.count()) === 0) throw new Error('bouton personnaliser absent');
   await btn.first().click();
   await page.waitForTimeout(900);
-  await page.getByRole('button', { name: /^Descendre / }).first().click();
+  await page.getByRole('button', { name: 'Déplacer', exact: true }).click();
   await page.waitForTimeout(500);
+  const before = await titresCartes();
+  await descendrePremiere();
+  if (JSON.stringify(before) === JSON.stringify(await titresCartes())) throw new Error('ordre inchange');
   await shot('analyse-perso');
+  await page.getByRole('button', { name: 'OK' }).click();
   await close();
 });
 

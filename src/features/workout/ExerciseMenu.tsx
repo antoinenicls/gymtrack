@@ -7,7 +7,7 @@
  */
 
 import { useMemo } from 'react';
-import { Flame, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Flame, Trash2 } from 'lucide-react';
 import type { Exercise, Workout } from '@/types/domain';
 import { useWorkoutStore } from './workoutStore';
 import { suggestProgression } from '@/lib/progression';
@@ -19,11 +19,14 @@ export default function ExerciseMenu({
   workout,
   exercises,
   onClose,
+  onMove,
 }: {
   entryId: string | null;
   workout: Workout;
   exercises: Map<string, Exercise>;
   onClose: () => void;
+  /** Passe la seance en mode « Déplacer ». */
+  onMove: () => void;
 }) {
   const store = useWorkoutStore();
   const entry = entryId ? workout.entries.find((e) => e.id === entryId) : undefined;
@@ -80,11 +83,24 @@ export default function ExerciseMenu({
             Générer l’échauffement
           </Button>
 
-          {/* Le deplacement N'EST PLUS ici. Monter un exercice depuis son
-              propre menu revenait a le bouger a l'aveugle : la feuille cachait
-              justement les exercices par rapport auxquels on voulait le placer.
-              Tout se fait desormais dans « Réorganiser les exercices », en bas
-              de la seance, ou la liste entiere tient a l'ecran. */}
+          {/* Pas de fleches ici : monter un exercice depuis son propre menu
+              revenait a le bouger a l'aveugle, la feuille cachant justement
+              les exercices par rapport auxquels on voulait le placer. Ce
+              bouton ferme le menu et ouvre le mode « Déplacer », ou toute la
+              seance tient a l'ecran, comme le bouton du bas de la seance. */}
+          {workout.entries.length > 1 && (
+            <Button
+              variant="secondary"
+              full
+              onClick={() => {
+                onClose();
+                onMove();
+              }}
+            >
+              <ArrowUpDown size={17} strokeWidth={2.2} />
+              Déplacer les exercices
+            </Button>
+          )}
           <Button
             variant="danger"
             full

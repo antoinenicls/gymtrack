@@ -66,6 +66,15 @@ export function useSheetDrag(
     const onMove = (e: TouchEvent) => {
       const t = e.touches[0];
       if (e.touches.length !== 1 || !t) return;
+      // Un element de la feuille est souleve (mode « Déplacer ») : le doigt le
+      // deplace lui, la feuille reste ou elle est.
+      if (document.documentElement.dataset.sorting) {
+        if (dragging) {
+          dragging = false;
+          place(0, true);
+        }
+        return;
+      }
       const dx = t.clientX - startX;
       const dy = t.clientY - startY;
       if (!decided) {

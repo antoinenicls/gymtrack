@@ -1,8 +1,8 @@
 /**
- * Verifie le mode « Changer l'ordre » de l'onglet Seance.
+ * Verifie le mode « Déplacer » de l'onglet Seance (maintenir puis glisser).
  *
  * Deux pieges qu'une simple capture ne montrerait pas : un ordre qui bouge a
- * l'ecran mais ne survit pas au rechargement, et des fleches qui deplacent une
+ * l'ecran mais ne survit pas au rechargement, et un glisser qui deplace une
  * seance HORS de son dossier. On relit donc la liste apres reload, dossier par
  * dossier.
  */
@@ -19,7 +19,7 @@ const check = (nom, ok, detail = '') => {
 };
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ ...devices['iPhone 13'] });
+const context = await browser.newContext({ ...devices['Pixel 5'] });
 const page = await context.newPage();
 
 await page.addInitScript(() => {
@@ -81,26 +81,42 @@ check(
   depart[0]?.seances.join(),
 );
 
-// Entree dans le mode rangement.
-await page.getByRole('button', { name: 'Autres actions sur mes séances' }).click();
-await page.waitForTimeout(300);
-const entree = page.getByRole('button', { name: /Changer l’ordre/ });
-check('« Changer l’ordre » présent dans le menu Mes séances', (await entree.count()) === 1);
+/** Maintient l'element, puis le fait glisser de `dy` pixels, comme au doigt. */
+async function glisser(locator, dy) {
+  const box = await locator.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + Math.min(box.height / 2, 24);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(350);
+  for (let i = 1; i <= 12; i += 1) {
+    await page.mouse.move(x, y + (dy * i) / 12);
+    await page.waitForTimeout(16);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+}
+
+// Entree dans le mode « Déplacer », par le bouton d'en-tete.
+const entree = page.getByRole('button', { name: 'Déplacer', exact: true });
+check('bouton « Déplacer » present en tete de Mes séances', (await entree.count()) === 1);
 await entree.click();
 await page.waitForTimeout(400);
 
-await page.screenshot({ path: `${OUT}/ranger-mode.png`, clip: { x: 0, y: 0, width: 390, height: 600 } });
+await page.screenshot({ path: `${OUT}/ranger-mode.png`, clip: { x: 0, y: 0, width: 390, height: 700 } });
 
 // « Lancer » doit avoir disparu : lancer une seance en voulant la deplacer est
 // l'erreur que ce mode doit rendre impossible.
 check(
-  'le bouton « Lancer » cede la place aux fleches',
+  'le bouton « Lancer » disparait en mode Déplacer',
   (await page.getByRole('button', { name: 'Lancer' }).count()) === 0,
 );
 
 // LEGS, en bas de Bloc 1, remonte d'un cran.
-await page.getByRole('button', { name: 'Monter LEGS' }).click();
-await page.waitForTimeout(400);
+const legs = page.locator('li', { hasText: 'LEGS' });
+const pull = await page.locator('li', { hasText: 'PULL' }).boundingBox();
+const legsBox = await legs.boundingBox();
+await glisser(legs, pull.y - legsBox.y - 6);
 const apresSeance = await lire();
 check(
   'LEGS remonte dans son dossier',
@@ -113,9 +129,11 @@ check(
   apresSeance[1]?.seances.join(),
 );
 
-// Bloc 2 passe devant Bloc 1.
-await page.getByRole('button', { name: 'Monter le dossier Bloc 2' }).click();
-await page.waitForTimeout(400);
+// Bloc 2 passe devant Bloc 1, saisi par son titre.
+const sections = page.locator('section');
+const bloc1 = await sections.nth(0).boundingBox();
+const bloc2 = await sections.nth(1).boundingBox();
+await glisser(page.locator('section').nth(1).locator('[aria-expanded]'), bloc1.y - bloc2.y - 10);
 const apresDossier = await lire();
 check(
   'Bloc 2 passe en premier',
@@ -123,14 +141,7 @@ check(
   apresDossier.map((s) => s.titre).join(' | '),
 );
 
-// Les extremites ne doivent pas etre cliquables : une fleche active qui ne fait
-// rien laisse croire a un blocage.
-check(
-  'la fleche haute du premier dossier est desactivee',
-  await page.getByRole('button', { name: 'Monter le dossier Bloc 2' }).isDisabled(),
-);
-
-await page.getByRole('button', { name: 'Terminé' }).click();
+await page.getByRole('button', { name: 'OK' }).click();
 await page.waitForTimeout(300);
 check(
   '« Lancer » revient en sortant du mode',

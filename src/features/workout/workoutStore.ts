@@ -42,6 +42,7 @@ import { carrySetMarks } from '@/lib/setTypes';
 import { e1rmValue } from '@/lib/e1rm';
 import { generateWarmup } from '@/lib/warmup';
 import { restBelongsTo } from '@/lib/restTimer';
+import { moveItem } from '@/lib/moveItem';
 
 interface WorkoutState {
   workout: Workout | null;
@@ -90,7 +91,8 @@ interface WorkoutState {
 
   addExercises: (exerciseIds: string[]) => Promise<void>;
   removeEntry: (entryId: string) => Promise<void>;
-  reorderEntry: (entryId: string, direction: -1 | 1) => Promise<void>;
+  /** Pose l'exercice de rang `from` au rang `to` (mode « Déplacer »). */
+  moveEntry: (from: number, to: number) => Promise<void>;
   setEntryNotes: (entryId: string, notes: string) => Promise<void>;
   setEntryRest: (entryId: string, restSec: number) => Promise<void>;
   toggleSuperset: (entryId: string) => Promise<void>;
@@ -511,13 +513,10 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
       });
     },
 
-    async reorderEntry(entryId, direction) {
+    async moveEntry(from, to) {
       await mutateWorkout((draft) => {
-        const index = draft.entries.findIndex((e) => e.id === entryId);
-        const target = index + direction;
-        if (index < 0 || target < 0 || target >= draft.entries.length) return;
-        const [moved] = draft.entries.splice(index, 1);
-        if (moved) draft.entries.splice(target, 0, moved);
+        if (from === to || !draft.entries[from] || !draft.entries[to]) return;
+        draft.entries = moveItem(draft.entries, from, to);
         draft.entries.forEach((e, i) => (e.order = i));
       });
     },

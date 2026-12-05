@@ -8,8 +8,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowDown,
-  ArrowUp,
   ArrowUpDown,
   Check,
   ChevronDown,
@@ -17,6 +15,7 @@ import {
   Disc,
   FolderInput,
   FolderPlus,
+  GripVertical,
   Copy,
   Pencil,
   ListChecks,
@@ -49,6 +48,9 @@ import { isToFailure } from '@/lib/setTypes';
 import { timeAgo } from '@/lib/timeAgo';
 import { Banner, Button, EmptyState, PageTitle, Sheet, cx } from '@/ui/primitives';
 import { useAutoGrow } from '@/ui/useAutoGrow';
+import { MoveBar, MoveButton, MoveCard, SortableList, jiggleStyle } from '@/ui/Sortable';
+import { useSortable } from '@/ui/useSortable';
+import { moveItem } from '@/lib/moveItem';
 import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
 import ExerciseBlock from './ExerciseBlock';
 import ExercisePicker from '@/features/exercises/ExercisePicker';
@@ -57,7 +59,7 @@ import { supersetLetters, supersetRuns } from '@/lib/superset';
 import { SupersetGroup } from '@/ui/SupersetGroup';
 import PlateCalculator from './PlateCalculator';
 import ExerciseMenu from './ExerciseMenu';
-import ReorderSheet, { type ReorderItem } from './ReorderSheet';
+import ExerciseMoveList, { type MoveItem } from './ExerciseMoveList';
 import FinishSummary from './FinishSummary';
 import ImportProgramSheet from '@/features/programs/ImportProgramSheet';
 import ShareProgramSheet from '@/features/programs/ShareProgramSheet';
@@ -166,12 +168,18 @@ function SessionLauncher({
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkAction, setBulkAction] = useState<'supprimer' | 'deplacer' | null>(null);
   /**
-   * Mode rangement, lui aussi explicite. Il remplace « Lancer » par une paire
-   * de fleches : les deux ne peuvent pas cohabiter sur la carte sans que la
-   * ligne deborde, et lancer une seance par erreur en voulant la monter d'un
-   * cran serait le pire des deux echanges.
+   * Mode « Déplacer », lui aussi explicite, comme dans StretchTrack : les
+   * cartes fremissent, on en maintient une et on la glisse a sa place. Les
+   * seances se deplacent dans leur dossier, les dossiers entre eux (on les
+   * saisit par leur titre). « Lancer » disparait le temps du rangement :
+   * lancer une seance par erreur en voulant la deplacer serait le pire des
+   * echanges.
    */
   const [ordering, setOrdering] = useState(false);
+  const folderSort = useSortable({
+    enabled: ordering,
+    onMove: (from, to) => void moveFolder(from, to),
+  });
 
   /**
    * Tout arrive ENSEMBLE, en une seule fournee.
@@ -252,37 +260,58 @@ function SessionLauncher({
   };
 
   /**
-   * Deplace un element d'un cran dans SA liste, puis fige toute la liste.
+   * Pose un element a sa nouvelle place dans SA liste, puis fige toute la
+   * liste.
    *
-   * On reecrit le groupe entier et pas seulement les deux voisins echanges :
-   * les routines jamais rangees n'ont aucun rang, en numeroter deux au milieu
-   * des autres produirait un ordre incoherent des le premier geste.
+   * On reecrit le groupe entier et pas seulement l'element deplace : les
+   * routines jamais rangees n'ont aucun rang, en numeroter une au milieu des
+   * autres produirait un ordre incoherent des le premier geste.
+   *
+   * L'ecran change AVANT l'ecriture : a la fin du glisser, les cartes
+   * reprennent leur place de rendu au meme instant, et attendre la base les
+   * ferait revenir un battement a l'ancienne position.
    */
-  const moveFolder = async (index: number, direction: -1 | 1): Promise<void> => {
-    const next = [...folders];
-    const [moved] = next.splice(index, 1);
-    if (!moved) return;
-    next.splice(index + direction, 0, moved);
+  const moveFolder = async (from: number, to: number): Promise<void> => {
+    const next = moveItem(folders, from, to);
+    setFolders(next);
     await folderRepo.reorder(next.map((f) => f.id));
-    load();
   };
 
-  const moveRoutine = async (
-    group: Routine[],
-    index: number,
-    direction: -1 | 1,
-  ): Promise<void> => {
-    const next = [...group];
-    const [moved] = next.splice(index, 1);
-    if (!moved) return;
-    next.splice(index + direction, 0, moved);
+  const moveRoutine = async (group: Routine[], from: number, to: number): Promise<void> => {
+    const next = moveItem(group, from, to);
+    const ids = new Set(group.map((r) => r.id));
+    // Les seances du groupe reprennent, dans le nouvel ordre, les places
+    // qu'elles occupaient dans la liste complete ; les autres ne bougent pas.
+    setRoutines((current) => {
+      let k = 0;
+      return current.map((r) => (ids.has(r.id) ? next[k++] ?? r : r));
+    });
     await routineRepo.reorder(next.map((r) => r.id));
-    load();
   };
+
+  /** Liste de seances en mode « Déplacer » : cartes compactes a glisser. */
+  const renderMovableGroup = (group: Routine[]) => (
+    <SortableList
+      items={group}
+      onMove={(from, to) => void moveRoutine(group, from, to)}
+      renderItem={(routine) => (
+        <MoveCard
+          title={routine.name}
+          detail={`${routine.items.length} exercice${routine.items.length > 1 ? 's' : ''}`}
+        />
+      )}
+    />
+  );
+
+  /** Rien a ranger tant qu'il n'y a pas au moins deux elements. */
+  const canMove = folders.length > 1 || routines.length > 1;
+  useEffect(() => {
+    if (!canMove) setOrdering(false);
+  }, [canMove]);
 
   const loose = routines.filter((r) => r.folderId === null || !folders.some((f) => f.id === r.folderId));
 
-  const renderRoutine = (routine: Routine, index: number, group: Routine[]) => {
+  const renderRoutine = (routine: Routine) => {
     const isSelected = selected.includes(routine.id);
 
     const infos = (
@@ -341,22 +370,6 @@ function SessionLauncher({
             </span>
             <span className="min-w-0 flex-1">{infos}</span>
           </button>
-        </li>
-      );
-    }
-
-    if (ordering) {
-      return (
-        <li key={routine.id}>
-          <div className="card flex items-center gap-3 p-3">
-            <span className="min-w-0 flex-1">{infos}</span>
-            <MoveArrows
-              label={routine.name}
-              isFirst={index === 0}
-              isLast={index === group.length - 1}
-              onMove={(direction) => void moveRoutine(group, index, direction)}
-            />
-          </div>
         </li>
       );
     }
@@ -444,14 +457,14 @@ function SessionLauncher({
             fois de temps en temps. */}
         <div className="mb-3">
           {ordering ? (
-            <div className="flex min-h-[44px] items-center gap-x-1">
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-2">
-                Range tes dossiers et tes séances
-              </span>
-              <Button variant="accent" className="px-2" onClick={() => setOrdering(false)}>
-                Terminé
-              </Button>
-            </div>
+            <MoveBar
+              hint={
+                folders.length > 1
+                  ? 'Maintiens une séance, ou le titre d’un dossier, puis fais-le glisser à sa place.'
+                  : 'Maintiens une séance, puis fais-la glisser à sa place.'
+              }
+              onDone={() => setOrdering(false)}
+            />
           ) : selecting ? (
             <div className="flex min-h-[44px] items-center gap-x-1">
               <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-2">
@@ -471,6 +484,7 @@ function SessionLauncher({
               {/* Teinte et non plein : le bouton plein de cet ecran, c'est
                   « Démarrer une séance vide ». Trois pavés bleus empilés se
                   disputaient l'oeil sans qu'aucun ne dise plus lequel compte. */}
+              {canMove && <MoveButton onClick={() => setOrdering(true)} />}
               <Button
                 variant="tinted"
                 className="h-9 min-h-0 shrink-0 gap-1 px-3.5 text-[14px]"
@@ -509,9 +523,25 @@ function SessionLauncher({
               const inside = routines.filter((r) => r.folderId === folder.id);
               const isCollapsed = collapsed.includes(folder.id);
 
+              const sortable = ordering ? folderSort.bind(folderIndex) : null;
+              const lifted = folderSort.dragging === folderIndex;
+
               return (
-                <section key={folder.id}>
-                  <div className="mb-2 flex items-center gap-1">
+                <section
+                  key={folder.id}
+                  ref={sortable?.ref}
+                  style={sortable?.style}
+                  className={cx(ordering && 'rounded-card bg-white', lifted && 'lifted')}
+                >
+                  <div
+                    onPointerDown={sortable?.onPointerDown}
+                    className={cx(
+                      'mb-2 flex items-center gap-1',
+                      ordering && 'card px-2 py-1',
+                      ordering && !lifted && 'jiggle',
+                    )}
+                    style={ordering ? jiggleStyle(folderIndex) : undefined}
+                  >
                     <button
                       type="button"
                       onClick={() => toggleFolder(folder.id)}
@@ -533,12 +563,14 @@ function SessionLauncher({
                     </button>
 
                     {ordering ? (
-                      <MoveArrows
-                        label={`le dossier ${folder.name}`}
-                        isFirst={folderIndex === 0}
-                        isLast={folderIndex === folders.length - 1}
-                        onMove={(direction) => void moveFolder(folderIndex, direction)}
-                      />
+                      folders.length > 1 && (
+                        <GripVertical
+                          size={22}
+                          strokeWidth={2.2}
+                          aria-hidden
+                          className="mr-1 shrink-0 text-ink-3"
+                        />
+                      )
                     ) : (
                       <button
                         type="button"
@@ -556,6 +588,8 @@ function SessionLauncher({
                       <p className="px-1 pb-1 text-[13px] text-ink-3">
                         Dossier vide. Range une séance ici depuis sa page de modification.
                       </p>
+                    ) : ordering ? (
+                      renderMovableGroup(inside)
                     ) : (
                       <ul className="stagger space-y-2">{inside.map(renderRoutine)}</ul>
                     ))}
@@ -570,13 +604,17 @@ function SessionLauncher({
                     Hors dossier
                   </p>
                 )}
-                <ul className="stagger space-y-2">{loose.map(renderRoutine)}</ul>
+                {ordering ? (
+                  renderMovableGroup(loose)
+                ) : (
+                  <ul className="stagger space-y-2">{loose.map(renderRoutine)}</ul>
+                )}
               </section>
             )}
           </div>
         )}
 
-        {(routines.length > 0 || folders.length > 0) && (
+        {(routines.length > 0 || folders.length > 0) && !ordering && (
           <Button variant="tinted" full className="mt-4" onClick={() => setImportOpen(true)}>
             Importer un programme reçu
           </Button>
@@ -723,11 +761,11 @@ function SessionLauncher({
               />
             </li>
           )}
-          {(folders.length > 1 || routines.length > 1) && (
+          {canMove && (
             <li>
               <MenuRow
                 icon={<ArrowUpDown size={19} strokeWidth={2.3} />}
-                label="Changer l’ordre"
+                label="Déplacer"
                 hint="Pour ranger tes dossiers, et tes séances dans chaque dossier."
                 onClick={() => {
                   setListMenu(false);
@@ -774,6 +812,19 @@ function SessionLauncher({
                 }}
               />
             </li>
+            {canMove && (
+              <li>
+                <MenuRow
+                  icon={<ArrowUpDown size={19} strokeWidth={2.3} />}
+                  label="Déplacer"
+                  hint="Change sa place dans la liste, au doigt."
+                  onClick={() => {
+                    setRoutineMenuOpen(false);
+                    setOrdering(true);
+                  }}
+                />
+              </li>
+            )}
             <li>
               <MenuRow
                 icon={<Share size={19} strokeWidth={2.3} />}
@@ -865,48 +916,6 @@ function BulkAction({
       {icon}
       <span>{label}</span>
     </button>
-  );
-}
-
-/**
- * Paire de fleches empilees, pour deplacer une ligne d'un cran.
- *
- * Fleches et non glisser-deposer : la liste vit dans une page qui defile, et
- * un appui long qui tantot fait defiler tantot saisit la carte est le genre de
- * geste qu'on rate une fois sur trois avec le telephone dans une main.
- */
-function MoveArrows({
-  label,
-  isFirst,
-  isLast,
-  onMove,
-}: {
-  label: string;
-  isFirst: boolean;
-  isLast: boolean;
-  onMove: (direction: -1 | 1) => void;
-}) {
-  return (
-    <div className="flex shrink-0 flex-col">
-      <button
-        type="button"
-        onClick={() => onMove(-1)}
-        disabled={isFirst}
-        aria-label={`Monter ${label}`}
-        className="pressable flex h-8 w-9 items-center justify-center rounded-t-lg bg-alt text-ink-2 disabled:opacity-30"
-      >
-        <ArrowUp size={15} strokeWidth={2.6} />
-      </button>
-      <button
-        type="button"
-        onClick={() => onMove(1)}
-        disabled={isLast}
-        aria-label={`Descendre ${label}`}
-        className="pressable mt-px flex h-8 w-9 items-center justify-center rounded-b-lg bg-alt text-ink-2 disabled:opacity-30"
-      >
-        <ArrowDown size={15} strokeWidth={2.6} />
-      </button>
-    </div>
   );
 }
 
@@ -1092,7 +1101,19 @@ function LiveWorkout({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [plateOpen, setPlateOpen] = useState(false);
   const [menuEntryId, setMenuEntryId] = useState<string | null>(null);
-  const [reorderOpen, setReorderOpen] = useState(false);
+  /** Mode « Déplacer » : les blocs laissent place a une liste a glisser. */
+  const [moving, setMoving] = useState(false);
+  const scrollTopRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (workout.entries.length < 2) setMoving(false);
+  }, [workout.entries.length]);
+  /** Ouvre le mode « Déplacer » et remonte a la liste, qui s'affiche en haut. */
+  const startMoving = (): void => {
+    setMoving(true);
+    requestAnimationFrame(() =>
+      scrollTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  };
   // Fiche du mouvement, ouverte en tapant son nom dans la seance.
   const [detailed, setDetailed] = useState<Exercise | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -1192,13 +1213,13 @@ function LiveWorkout({
   );
 
   /**
-   * Resume de la seance pour la feuille de reordonnancement.
+   * Resume de la seance pour le mode « Déplacer ».
    *
    * Le detail annonce les series FAITES sur le total : c'est ce qui dit si un
    * exercice est deja entame, donc s'il a encore un sens de le repousser plus
    * loin dans la seance.
    */
-  const reorderItems = useMemo<ReorderItem[]>(() => {
+  const moveItems = useMemo<MoveItem[]>(() => {
     const runs = supersetRuns(workout.entries);
     const letters = supersetLetters(runs);
     return runs.flatMap((run, runIndex) =>
@@ -1302,10 +1323,17 @@ function LiveWorkout({
           </div>
         )}
 
+        <div ref={scrollTopRef} className="scroll-mt-16" />
         {workout.entries.length === 0 ? (
           <EmptyState title="Séance vide">
             Ajoute ton premier exercice pour commencer à enregistrer tes séries.
           </EmptyState>
+        ) : moving ? (
+          <ExerciseMoveList
+            items={moveItems}
+            onMove={(from, to) => void store.moveEntry(from, to)}
+            onDone={() => setMoving(false)}
+          />
         ) : (
           /**
            * PAS de `divide-y` ici, et c'est un piege reellement vecu : la
@@ -1377,11 +1405,13 @@ function LiveWorkout({
             Ajouter des exercices
           </Button>
           {/* A partir de deux exercices seulement : proposer de reordonner une
-              liste d'un seul element serait une porte qui ne mene nulle part. */}
-          {workout.entries.length > 1 && (
-            <Button variant="secondary" full onClick={() => setReorderOpen(true)}>
+              liste d'un seul element serait une porte qui ne mene nulle part.
+              Le bouton est en bas, la liste a glisser s'ouvre en haut : on y
+              remonte, sinon le geste semblerait n'avoir rien fait. */}
+          {workout.entries.length > 1 && !moving && (
+            <Button variant="secondary" full onClick={startMoving}>
               <ArrowUpDown size={17} strokeWidth={2.2} />
-              Réorganiser les exercices
+              Déplacer les exercices
             </Button>
           )}
           <Button variant="danger" full onClick={() => setCancelOpen(true)}>
@@ -1412,13 +1442,7 @@ function LiveWorkout({
         workout={workout}
         exercises={exercises}
         onClose={() => setMenuEntryId(null)}
-      />
-
-      <ReorderSheet
-        open={reorderOpen}
-        onClose={() => setReorderOpen(false)}
-        items={reorderItems}
-        onMove={(id, direction) => void store.reorderEntry(id, direction)}
+        onMove={startMoving}
       />
 
       <ExerciseDetailSheet

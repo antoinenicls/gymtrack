@@ -37,7 +37,8 @@ import SetMenu from '@/features/workout/SetMenu';
 import { useWorkoutStore } from '@/features/workout/workoutStore';
 import RestPicker from '@/features/workout/RestPicker';
 import ExerciseNote from '@/features/workout/ExerciseNote';
-import ReorderSheet, { type ReorderItem } from '@/features/workout/ReorderSheet';
+import ExerciseMoveList, { type MoveItem } from '@/features/workout/ExerciseMoveList';
+import { moveItem } from '@/lib/moveItem';
 import { formatDuration } from '@/lib/metrics';
 import { EFFORT_LABEL, effortMax, fromScale, toScale, type EffortScale } from '@/lib/effort';
 import { TYPE_LABEL, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
@@ -67,7 +68,20 @@ export default function RoutineEditorPage() {
   const [effortScale, setEffortScale] = useState<EffortScale>('rpe');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [menuItemId, setMenuItemId] = useState<string | null>(null);
-  const [reorderOpen, setReorderOpen] = useState(false);
+  /** Mode « Déplacer » : les blocs laissent place a une liste a glisser. */
+  const [moving, setMoving] = useState(false);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
+  const itemCount = routine?.items.length ?? 0;
+  useEffect(() => {
+    if (itemCount < 2) setMoving(false);
+  }, [itemCount]);
+  /** Ouvre le mode « Déplacer » et remonte a la liste, qui s'affiche en haut. */
+  const startMoving = (): void => {
+    setMoving(true);
+    requestAnimationFrame(() =>
+      listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  };
   // Fiche du mouvement, ouverte en tapant son nom dans la liste.
   const [detailed, setDetailed] = useState<Exercise | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
@@ -192,14 +206,9 @@ export default function RoutineEditorPage() {
     updateItem(itemId, { sets: item.sets.filter((s) => s.id !== setId) });
   };
 
-  const move = (itemId: string, direction: -1 | 1): void => {
-    const index = routine.items.findIndex((i) => i.id === itemId);
-    const target = index + direction;
-    if (index < 0 || target < 0 || target >= routine.items.length) return;
-    const items = [...routine.items];
-    const [moved] = items.splice(index, 1);
-    if (moved) items.splice(target, 0, moved);
-    update({ items: items.map((item, i) => ({ ...item, order: i })) });
+  const move = (from: number, to: number): void => {
+    if (from === to) return;
+    update({ items: moveItem(routine.items, from, to).map((item, i) => ({ ...item, order: i })) });
   };
 
   /** Lie l'exercice a celui du dessus, meme geste que pendant la seance. */
@@ -257,11 +266,11 @@ export default function RoutineEditorPage() {
   const menuItem = menuItemId ? routine.items.find((i) => i.id === menuItemId) : undefined;
 
   /**
-   * Resume pour la feuille de reordonnancement. Le detail annonce le format
+   * Resume pour le mode « Déplacer ». Le detail annonce le format
    * prescrit (nombre de series et repos) : c'est ce qui permet de juger d'un
    * coup d'oeil si l'enchainement construit tient debout.
    */
-  const reorderItems: ReorderItem[] = (() => {
+  const moveItems: MoveItem[] = (() => {
     const runs = supersetRuns(routine.items);
     const letters = supersetLetters(runs);
     return runs.flatMap((run, runIndex) =>
@@ -347,10 +356,13 @@ export default function RoutineEditorPage() {
           )}
         </div>
 
+        <div ref={listTopRef} className="scroll-mt-16" />
         {routine.items.length === 0 ? (
           <EmptyState title="Séance vide">
             Ajoute les exercices que tu enchaînes habituellement, dans l’ordre où tu les fais.
           </EmptyState>
+        ) : moving ? (
+          <ExerciseMoveList items={moveItems} onMove={move} onDone={() => setMoving(false)} />
         ) : (
           /* PAS de `divide-y` : sa classe de couleur ecraserait le filet des
              supersets sur tous les elements sauf le premier. Chaque groupe
@@ -618,10 +630,10 @@ export default function RoutineEditorPage() {
           <Button variant="tinted" full onClick={() => setPickerOpen(true)}>
             Ajouter des exercices
           </Button>
-          {routine.items.length > 1 && (
-            <Button variant="secondary" full onClick={() => setReorderOpen(true)}>
+          {routine.items.length > 1 && !moving && (
+            <Button variant="secondary" full onClick={startMoving}>
               <ArrowUpDown size={17} strokeWidth={2.2} />
-              Réorganiser les exercices
+              Déplacer les exercices
             </Button>
           )}
           {!isNew && (
@@ -746,10 +758,22 @@ export default function RoutineEditorPage() {
               />
             </div>
 
-            {/* Ni la consigne ni le deplacement ne sont plus ici : la premiere
-                s'ecrit sous le nom de l'exercice, le second dans « Réorganiser
-                les exercices », ou toute la seance tient a l'ecran. Ce menu ne
-                garde que ce qui n'a pas sa place dans la liste. */}
+            {/* La consigne n'est plus ici : elle s'ecrit sous le nom de
+                l'exercice. Le deplacement ouvre le mode « Déplacer », ou
+                toute la seance tient a l'ecran. */}
+            {routine.items.length > 1 && (
+              <Button
+                variant="secondary"
+                full
+                onClick={() => {
+                  setMenuItemId(null);
+                  startMoving();
+                }}
+              >
+                <ArrowUpDown size={17} strokeWidth={2.2} />
+                Déplacer les exercices
+              </Button>
+            )}
 
             <Button
               variant="danger"
@@ -765,13 +789,6 @@ export default function RoutineEditorPage() {
           </div>
         </Sheet>
       )}
-
-      <ReorderSheet
-        open={reorderOpen}
-        onClose={() => setReorderOpen(false)}
-        items={reorderItems}
-        onMove={move}
-      />
 
       <ExerciseDetailSheet
         exercise={detailed}
