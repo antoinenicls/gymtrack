@@ -16,11 +16,11 @@ import { BetweenHorizontalStart, Check, CornerDownRight, Trash2 } from 'lucide-r
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { SetType } from '@/types/domain';
+import { FAILURE_ICON, TYPE_ICON } from '@/lib/setTypes';
 import { cx } from '@/ui/primitives';
 
 interface Option {
   type: Exclude<SetType, 'normale' | 'myo'>;
-  letter: string;
   label: string;
   hint: string;
   tone: string;
@@ -29,14 +29,12 @@ interface Option {
 const OPTIONS: Option[] = [
   {
     type: 'echauffement',
-    letter: 'W',
     label: 'Échauffement',
     hint: 'Ne compte ni dans le volume ni dans les records.',
     tone: 'bg-pr-soft text-pr',
   },
   {
     type: 'drop',
-    letter: 'D',
     label: 'Dégressive',
     hint: 'Charge allégée enchaînée sans repos.',
     tone: 'bg-accent-soft text-accent',
@@ -107,6 +105,7 @@ export default function SetMenu({
         <ul className="divide-y divide-line">
           {OPTIONS.map((option) => {
             const active = current === option.type;
+            const Icon = TYPE_ICON[option.type];
             return (
               <li key={option.type}>
                 <button
@@ -124,7 +123,7 @@ export default function SetMenu({
                       option.tone,
                     )}
                   >
-                    {option.letter}
+                    {Icon && <Icon size={18} strokeWidth={2.4} aria-hidden />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold">{option.label}</span>
@@ -184,10 +183,10 @@ export default function SetMenu({
           <span
             className={cx(
               'num flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-display text-[15px] font-extrabold',
-              toFailure ? 'bg-red-50 text-red-600' : 'bg-alt text-ink-3',
+              toFailure ? 'bg-red-600 text-white' : 'bg-alt text-ink-3',
             )}
           >
-            F
+            <FAILURE_ICON size={18} strokeWidth={2.4} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">À l’échec</span>

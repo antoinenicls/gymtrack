@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ChevronLeft, Play, Trash2 } from 'lucide-react';
+import { ChevronLeft, Play, Trash2 } from 'lucide-react';
 import type { Exercise, Workout } from '@/types/domain';
 import { exerciseRepo, workoutRepo } from '@/services/repositories';
 import {
@@ -12,7 +12,8 @@ import {
   workoutAverageRpe,
   workoutVolume,
 } from '@/lib/metrics';
-import { TYPE_LABEL, TYPE_LETTER, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
+import { TYPE_LABEL, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
+import { SetBadgeContent } from '@/ui/SetBadge';
 import { setGroups, setNumbers } from '@/lib/dropset';
 import { DropGroup } from '@/ui/DropGroup';
 import { supersetLetters, supersetRuns } from '@/lib/superset';
@@ -152,22 +153,22 @@ export default function WorkoutDetailPage() {
                         )}
                       >
                         {/* Meme pastille que pendant la seance et dans
-                            l'editeur : W echauffement, D degressive, fleche
-                            pour un palier, rouge pour l'echec. */}
+                            l'editeur : flamme echauffement, courbe
+                            degressive, fleche pour un palier, marque rouge
+                            en coin pour l'echec. */}
                         <span
                           title={failure ? `${TYPE_LABEL[set.type]}, à l’échec` : TYPE_LABEL[set.type]}
                           className={cx(
-                            'num flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[12px] font-bold',
-                            failure ? 'bg-red-50 text-red-600' : TYPE_STYLE[set.type],
+                            'num relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[12px] font-bold',
+                            TYPE_STYLE[set.type],
                           )}
                         >
-                          {number === null ? (
-                            <ArrowDown size={13} strokeWidth={3} />
-                          ) : group.length > 1 ? (
-                            number
-                          ) : (
-                            TYPE_LETTER[set.type] ?? number
-                          )}
+                          <SetBadgeContent
+                            set={set}
+                            number={number}
+                            showType={group.length === 1}
+                            size="sm"
+                          />
                         </span>
                         <span className="num flex-1 font-display text-[15px] font-bold">
                           {formatWeight(set.weightKg ?? 0)} kg × {set.reps ?? 0}

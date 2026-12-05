@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-pictos-series',
+    title: 'Types de série plus lisibles',
+    body: 'Fini W, D et F : une flamme pour l’échauffement, une courbe qui descend pour la dégressive, et une tête de mort rouge en coin pour une série à l’échec.',
+  },
+  {
     id: '2026-12-05-reprendre-reste',
     title: 'La reprise retrouve tout',
     body: 'Reprendre une séance la rouvre telle que tu l’avais laissée : séries pas encore faites, exercices pas commencés et leurs notes compris.',

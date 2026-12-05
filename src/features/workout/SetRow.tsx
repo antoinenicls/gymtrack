@@ -9,9 +9,10 @@
  * colonnes quand l'ecran devient trop serre.
  */
 
-import { ArrowDown, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { WorkoutSet } from '@/types/domain';
-import { TYPE_LETTER, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
+import { TYPE_LABEL, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
+import { SetBadgeContent } from '@/ui/SetBadge';
 import { cx, PrBadge } from '@/ui/primitives';
 import { formatWeight } from '@/lib/metrics';
 import { previousFill } from '@/lib/previousFill';
@@ -25,8 +26,8 @@ interface SetRowProps {
   /** Numero affiche. `null` sur un palier de degressive, qui n'en porte pas. */
   number: number | null;
   /**
-   * Masque la lettre du type au profit du numero. Vrai dans un encadre qui
-   * annonce deja le type : afficher « D » y perdait le rang de la serie, et la
+   * Masque le pictogramme du type au profit du numero. Vrai dans un encadre qui
+   * annonce deja le type : afficher la courbe de degressive y perdait le rang de la serie, et la
    * colonne se lisait « 1, D, 3 » comme s'il manquait la deuxieme.
    */
   hideTypeLetter?: boolean;
@@ -53,17 +54,15 @@ export default function SetRow({
   onOpenMenu,
   onToggleDone,
 }: SetRowProps) {
-  const letter = TYPE_LETTER[set.type];
   const hasPr = (set.prKinds?.length ?? 0) > 0;
   // Record du mois : jamais en meme temps qu'un record absolu.
   const hasMonthPr = !hasPr && (set.monthPrKinds?.length ?? 0) > 0;
   /**
-   * L'echec se lit sur la PASTILLE, en rouge.
+   * L'echec se lit sur la PASTILLE, par une marque rouge en coin.
    *
    * Il ne se voyait nulle part sur la ligne : seul l'entete du groupe le
    * mentionnait, et encore, pour la descente entiere. On ne pouvait donc pas
-   * savoir QUEL palier etait mene a l'echec. Le rouge est deja la couleur du
-   * type « à l'échec » dans le code de l'app, il ne s'apprend pas deux fois.
+   * savoir QUEL palier etait mene a l'echec.
    */
   const failure = isToFailure(set);
 
@@ -110,23 +109,17 @@ export default function SetRow({
         aria-label={
           (number === null
             ? 'Palier de dégressive'
-            : `Série ${number}, type ${set.type}`) +
+            : `Série ${number}, ${TYPE_LABEL[set.type].toLowerCase()}`) +
           (failure ? ', menée à l’échec' : '') +
           '. Toucher pour changer son type ou la supprimer.'
         }
         className={cx(
-          'pressable num flex h-9 w-9 items-center justify-center rounded-lg font-display',
+          'pressable num relative flex h-9 w-9 items-center justify-center rounded-lg font-display',
           'text-[15px] font-extrabold',
-          failure ? 'bg-red-50 text-red-600' : TYPE_STYLE[set.type],
+          TYPE_STYLE[set.type],
         )}
       >
-        {number === null ? (
-          <ArrowDown size={16} strokeWidth={3} />
-        ) : hideTypeLetter ? (
-          number
-        ) : (
-          letter ?? number
-        )}
+        <SetBadgeContent set={set} number={number} showType={!hideTypeLetter} />
       </button>
 
       {/* Precedent, en filigrane : c'est la cible a battre, pas une donnee

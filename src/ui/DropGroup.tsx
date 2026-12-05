@@ -14,6 +14,9 @@
  */
 
 import type { ReactNode } from 'react';
+import { FAILURE_ICON, TYPE_ICON } from '@/lib/setTypes';
+
+const DropIcon = TYPE_ICON.drop!;
 
 export function DropGroup({
   count,
@@ -38,11 +41,19 @@ export function DropGroup({
 }) {
   return (
     <div className="mx-3 my-1 overflow-hidden rounded-lg border-l-[3px] border-accent bg-accent-soft/40">
-      <p className="px-3 pt-1.5 text-[11px] font-bold uppercase tracking-[1.5px] text-accent">
+      {/* Les memes pictogrammes que sur les pastilles : c'est ici, ecrits en
+          toutes lettres a cote, qu'ils s'apprennent. */}
+      <p className="flex flex-wrap items-center gap-x-1 px-3 pt-1.5 text-[11px] font-bold uppercase tracking-[1.5px] text-accent">
+        <DropIcon size={13} strokeWidth={2.6} aria-hidden />
         Dégressive · {count} paliers
         {/* L'echec se lit sur l'encadre et pas seulement sur la ligne : c'est
             une propriete de la descente entiere, pas d'un palier isole. */}
-        {toFailure && <span className="text-red-600"> · à l’échec</span>}
+        {toFailure && (
+          <span className="inline-flex items-center gap-1 text-red-600">
+            {' · '}
+            <FAILURE_ICON size={12} strokeWidth={2.6} aria-hidden />à l’échec
+          </span>
+        )}
       </p>
       <div className={bodyClassName}>{children}</div>
     </div>

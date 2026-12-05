@@ -3,27 +3,51 @@
  *
  * La pastille se lit sur trois ecrans (la seance en cours, l'editeur de
  * routine, l'historique) et elle doit y etre RIGOUREUSEMENT identique : c'est
- * un code appris une fois, et un « D » bleu ici mais gris ailleurs oblige a le
+ * un code appris une fois, et une courbe bleue ici mais grise ailleurs oblige a le
  * reapprendre a chaque ecran. Ces tables etaient deja dupliquees a l'identique
  * a deux endroits ; une troisieme copie aurait fini par diverger.
  */
 
+import { Flame, Repeat, Skull, TrendingDown, type LucideIcon } from 'lucide-react';
 import type { SetType } from '@/types/domain';
 
-/** Lettre de la pastille. Une serie normale garde son NUMERO, pas de lettre. */
-export const TYPE_LETTER: Record<SetType, string | null> = {
+/**
+ * Pictogramme de la pastille. Une serie normale garde son NUMERO.
+ *
+ * Des dessins plutot que des lettres : « W », « D » et « F » etaient les
+ * initiales ANGLAISES (warm-up, drop, failure), indechiffrables en francais,
+ * et le francais ne donnait pas mieux, « échauffement » et « échec »
+ * commencant tous deux par É. Une flamme qui chauffe, une courbe qui
+ * descend : ca se comprend sans legende.
+ *
+ * Le type historique 'echec' n'a pas de pictogramme ici : c'est une serie de
+ * travail ordinaire menee a l'echec, elle garde son numero et porte la marque
+ * d'echec comme n'importe quelle autre (voir `FAILURE_ICON`).
+ */
+export const TYPE_ICON: Record<SetType, LucideIcon | null> = {
   normale: null,
-  echauffement: 'W',
-  drop: 'D',
-  echec: 'F',
-  myo: 'M',
+  echauffement: Flame,
+  drop: TrendingDown,
+  echec: null,
+  myo: Repeat,
 };
+
+/**
+ * Marque de l'echec, posee en coin de pastille.
+ *
+ * En coin et non A LA PLACE du contenu : l'echec est un drapeau qui se cumule
+ * avec le type (une degressive menee a l'echec), et la serie garde ainsi son
+ * numero et son type lisibles en meme temps.
+ */
+export const FAILURE_ICON: LucideIcon = Skull;
 
 export const TYPE_STYLE: Record<SetType, string> = {
   normale: 'bg-alt text-ink',
   echauffement: 'bg-pr-soft text-pr',
   drop: 'bg-accent-soft text-accent',
-  echec: 'bg-red-50 text-red-600',
+  // Meme allure qu'une serie normale : l'echec se lit sur sa marque en coin,
+  // a l'identique du drapeau `toFailure` qui l'a remplace.
+  echec: 'bg-alt text-ink',
   myo: 'bg-purple-50 text-purple-600',
 };
 

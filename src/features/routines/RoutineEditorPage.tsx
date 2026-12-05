@@ -14,7 +14,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowUpDown, ChevronLeft, Link2, MoreHorizontal, Trash2 } from 'lucide-react';
+import { ArrowUpDown, ChevronLeft, Link2, MoreHorizontal, Trash2 } from 'lucide-react';
 import type {
   Exercise,
   Routine,
@@ -40,7 +40,8 @@ import ExerciseNote from '@/features/workout/ExerciseNote';
 import ReorderSheet, { type ReorderItem } from '@/features/workout/ReorderSheet';
 import { formatDuration } from '@/lib/metrics';
 import { EFFORT_LABEL, effortMax, fromScale, toScale, type EffortScale } from '@/lib/effort';
-import { TYPE_LABEL, TYPE_LETTER, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
+import { TYPE_LABEL, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
+import { SetBadgeContent } from '@/ui/SetBadge';
 import { supersetLetters, supersetRuns } from '@/lib/superset';
 import { SupersetGroup, SupersetTag } from '@/ui/SupersetGroup';
 import { RestBetweenSets } from '@/ui/RestBetweenSets';
@@ -485,22 +486,17 @@ export default function RoutineEditorPage() {
                           aria-label={
                             number === null
                               ? 'Palier de dégressive'
-                              : `Série ${number}, type ${set.type}`
+                              : `Série ${number}, ${TYPE_LABEL[set.type].toLowerCase()}`
                           }
                           className={cx(
-                            'pressable num flex h-9 w-9 items-center justify-center rounded-lg',
+                            'pressable num relative flex h-9 w-9 items-center justify-center rounded-lg',
                             'font-display text-[15px] font-extrabold',
-                            // Meme code couleur qu'en seance : rouge = echec.
-                            isToFailure(set) ? 'bg-red-50 text-red-600' : TYPE_STYLE[set.type],
+                            // Meme pastille qu'en seance : pictogramme du type,
+                            // marque rouge en coin pour l'echec.
+                            TYPE_STYLE[set.type],
                           )}
                         >
-                          {number === null ? (
-                            <ArrowDown size={16} strokeWidth={3} />
-                          ) : group.length > 1 ? (
-                            number
-                          ) : (
-                            TYPE_LETTER[set.type] ?? number
-                          )}
+                          <SetBadgeContent set={set} number={number} showType={group.length === 1} />
                         </button>
 
                         {/* Le type s'ecrit en entier, quitte a passer sur deux
