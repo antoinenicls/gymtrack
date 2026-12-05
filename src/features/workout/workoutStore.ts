@@ -25,6 +25,7 @@ import {
   newId,
   recordRepo,
   routineRepo,
+  settingsRepo,
   workoutRepo,
 } from '@/services/repositories';
 import {
@@ -41,7 +42,7 @@ import { endsDropGroup } from '@/lib/dropset';
 import { carrySetMarks } from '@/lib/setTypes';
 import { e1rmValue } from '@/lib/e1rm';
 import { generateWarmup } from '@/lib/warmup';
-import { restBelongsTo } from '@/lib/restTimer';
+import { defaultRestFor, restBelongsTo } from '@/lib/restTimer';
 import { moveItem } from '@/lib/moveItem';
 
 interface WorkoutState {
@@ -490,6 +491,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
 
     async addExercises(exerciseIds) {
       const exercises = await Promise.all(exerciseIds.map((id) => exerciseRepo.get(id)));
+      const settings = await settingsRepo.get();
       await mutateWorkout((draft) => {
         exercises.forEach((exercise, i) => {
           if (!exercise) return;
@@ -498,7 +500,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
             exerciseId: exercise.id,
             sets: [blankSet(null, null)],
             notes: '',
-            restSec: exercise.defaultRestSec,
+            restSec: defaultRestFor(exercise, settings),
             supersetGroup: null,
             order: draft.entries.length + i,
           });

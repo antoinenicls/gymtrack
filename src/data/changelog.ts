@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-repos-defaut',
+    title: 'Ton repos par défaut',
+    body: 'Dans les réglages, choisis un même temps de repos pour tous les exercices que tu ajoutes, ou garde celui adapté à chaque exercice.',
+  },
+  {
     id: '2026-12-05-deplacer',
     title: 'Déplacer au doigt',
     body: 'Fini les flèches : touche « Déplacer », les cartes frémissent, maintiens-en une et fais-la glisser à sa place. Pour tes séances, tes dossiers, les exercices d’une séance et les cartes d’analyse.',

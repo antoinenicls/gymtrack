@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { restBelongsTo, restRemainingMs } from './restTimer';
+import { defaultRestFor, restBelongsTo, restRemainingMs } from './restTimer';
 import type { RestTimerState } from '@/types/domain';
 
 const timer = (over: Partial<RestTimerState> = {}): RestTimerState => ({
@@ -64,5 +64,22 @@ describe('restBelongsTo', () => {
     // setId. On ne peut pas faire mieux que l'exercice, et c'est suffisant.
     expect(restBelongsTo(timer({ setId: undefined }), 'entry-1', 'set-1')).toBe(true);
     expect(restBelongsTo(timer({ setId: undefined }), 'entry-2', 'set-1')).toBe(false);
+  });
+});
+
+describe('defaultRestFor', () => {
+  const squat = { defaultRestSec: 240 };
+
+  it('garde le repos de l’exercice par defaut', () => {
+    expect(defaultRestFor(squat, { defaultRestSec: 90 })).toBe(240);
+    expect(defaultRestFor(squat, { defaultRestSec: 90, fixedRest: false })).toBe(240);
+  });
+
+  it('impose le repos des reglages quand il est fixe pour tous', () => {
+    expect(defaultRestFor(squat, { defaultRestSec: 90, fixedRest: true })).toBe(90);
+  });
+
+  it('retombe sur 2 min pour un exercice inconnu', () => {
+    expect(defaultRestFor(undefined, { defaultRestSec: 90 })).toBe(120);
   });
 });

@@ -39,6 +39,7 @@ import RestPicker from '@/features/workout/RestPicker';
 import ExerciseNote from '@/features/workout/ExerciseNote';
 import ExerciseMoveList, { type MoveItem } from '@/features/workout/ExerciseMoveList';
 import { moveItem } from '@/lib/moveItem';
+import { defaultRestFor } from '@/lib/restTimer';
 import { formatDuration } from '@/lib/metrics';
 import { EFFORT_LABEL, effortMax, fromScale, toScale, type EffortScale } from '@/lib/effort';
 import { TYPE_LABEL, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
@@ -678,6 +679,7 @@ export default function RoutineEditorPage() {
            */
           void (async () => {
             const fresh = new Map((await exerciseRepo.all()).map((e) => [e.id, e]));
+            const settings = await settingsRepo.get();
             setExercises(fresh);
             update({
               items: [
@@ -694,7 +696,7 @@ export default function RoutineEditorPage() {
                     targetReps: 8,
                     targetRpe: null,
                   })),
-                  restSec: fresh.get(exerciseId)?.defaultRestSec ?? 120,
+                  restSec: defaultRestFor(fresh.get(exerciseId), settings),
                   supersetGroup: null,
                   notes: '',
                   order: routine.items.length + i,

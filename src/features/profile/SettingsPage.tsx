@@ -19,10 +19,11 @@ import {
   type BackupFile,
 } from '@/services/backup';
 import { CHIMES, DEFAULT_CHIME } from '@/lib/restChime';
-import { formatWeight } from '@/lib/metrics';
+import { formatDuration, formatWeight } from '@/lib/metrics';
 import type { EffortScale } from '@/lib/effort';
 import { Banner, Button, Card, SectionLabel, Sheet, cx } from '@/ui/primitives';
 import FeedbackLink from '@/features/feedback/FeedbackLink';
+import RestPicker from '@/features/workout/RestPicker';
 import { InstallLink } from '@/features/onboarding/IOSInstallPrompt';
 import { WhatsNewLink } from '@/features/onboarding/WhatsNew';
 import {
@@ -156,6 +157,11 @@ export default function SettingsPage() {
         <section>
           <SectionLabel>Pendant la séance</SectionLabel>
           <Card className="mt-2 divide-y divide-line">
+            <RestDefaultPicker
+              fixed={settings.fixedRest === true}
+              seconds={settings.defaultRestSec}
+              onChange={patch}
+            />
             <Toggle
               label="Noter l’effort de chaque série"
               hint="Ajoute une colonne d’effort à la séance. Sans elle, la suggestion de surcharge reste prudente."
@@ -661,6 +667,78 @@ const SCALES: Array<{ id: EffortScale; label: string; meaning: string; example: 
  * donc la meme donnee et on change seulement la maniere de la lire : changer
  * d'avis ne perd rien, l'historique se relit aussitot dans la nouvelle echelle.
  */
+/**
+ * Repos donne aux exercices qu'on ajoute : celui de chaque exercice, ou le
+ * meme pour tous.
+ *
+ * Deux choix et non un simple chiffre, parce que le repos « selon
+ * l'exercice » a sa raison d'etre (4 min entre deux squats lourds, 1 min
+ * entre deux series d'elevations laterales) et qu'il reste le defaut. Qui
+ * prefere un seul repos partout le fixe ici, une fois pour toutes, au lieu de
+ * le corriger sur chaque exercice ajoute.
+ */
+function RestDefaultPicker({
+  fixed,
+  seconds,
+  onChange,
+}: {
+  fixed: boolean;
+  seconds: number;
+  onChange: (changes: Partial<Settings>) => void;
+}) {
+  const options = [
+    { fixed: false, label: 'Selon l’exercice', meaning: 'Ex. 4 min au squat, 1 min aux élévations' },
+    { fixed: true, label: 'Toujours le même', meaning: fixed ? formatDuration(seconds) : 'Le temps que tu choisis' },
+  ];
+  return (
+    <div className="px-4 py-3">
+      <p className="text-[15px] font-semibold">Repos entre les séries</p>
+      <div
+        role="radiogroup"
+        aria-label="Repos entre les séries"
+        className="mt-2.5 grid grid-cols-2 gap-1 rounded-xl bg-alt p-1"
+      >
+        {options.map((option) => {
+          const selected = option.fixed === fixed;
+          return (
+            <button
+              key={option.label}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange({ fixedRest: option.fixed })}
+              className={cx(
+                'pressable min-h-[44px] rounded-lg px-2 py-1.5 text-center transition-colors duration-200',
+                selected ? 'bg-white shadow-sm' : 'text-ink-2',
+              )}
+            >
+              <span
+                className={cx(
+                  'block font-display text-[15px] font-extrabold',
+                  selected && 'text-accent',
+                )}
+              >
+                {option.label}
+              </span>
+              <span className="block text-[11.5px] leading-tight text-ink-2">{option.meaning}</span>
+            </button>
+          );
+        })}
+      </div>
+      {fixed && (
+        <div className="mt-3">
+          <RestPicker valueSec={seconds} onChange={(defaultRestSec) => onChange({ defaultRestSec })} />
+        </div>
+      )}
+      <p className="mt-2 text-[13px] leading-snug text-ink-3">
+        S’applique aux exercices que tu ajoutes à une séance ou à une routine. Les routines déjà
+        écrites gardent leurs repos, et tu peux toujours changer celui d’un exercice depuis son
+        menu « … ».
+      </p>
+    </div>
+  );
+}
+
 function EffortScalePicker({
   value,
   onChange,

@@ -1,4 +1,21 @@
-import type { RestTimerState } from '@/types/domain';
+import type { RestTimerState, Settings } from '@/types/domain';
+
+/** Repos d'un exercice qu'on n'a pas (ou plus) dans la bibliotheque. */
+const FALLBACK_REST_SEC = 120;
+
+/**
+ * Repos d'un exercice qu'on ajoute a une seance ou a une routine.
+ *
+ * Celui choisi dans les reglages s'il est fixe pour tous, sinon celui de
+ * l'exercice.
+ */
+export function defaultRestFor(
+  exercise: { defaultRestSec: number } | undefined,
+  settings: Pick<Settings, 'fixedRest' | 'defaultRestSec'>,
+): number {
+  if (settings.fixedRest) return settings.defaultRestSec;
+  return exercise?.defaultRestSec ?? FALLBACK_REST_SEC;
+}
 
 /**
  * Le chrono en cours a-t-il ete lance par CETTE serie ?

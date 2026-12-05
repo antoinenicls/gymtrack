@@ -278,7 +278,23 @@ export interface Settings {
   defaultBarWeightKg: number;
   /** Disques disponibles par paire, en kg, du plus lourd au plus leger. */
   availablePlatesKg: number[];
+  /**
+   * Repos donne a un exercice qu'on ajoute, quand `fixedRest` est vrai.
+   * Ignore sinon : chaque exercice apporte alors le sien.
+   */
   defaultRestSec: number;
+  /**
+   * Meme repos pour tous les exercices ajoutes (`defaultRestSec`), au lieu de
+   * celui propre a chaque exercice (4 min au squat, 1 min aux elevations
+   * laterales).
+   *
+   * Optionnel et absent par defaut, et c'est voulu : `defaultRestSec` existe
+   * deja dans toutes les bases, a 120 s, sans avoir jamais servi. S'en servir
+   * d'office aurait change sans prevenir le repos de tous les exercices
+   * ajoutes, chez tout le monde. Ne s'applique qu'aux exercices AJOUTES : les
+   * routines deja ecrites gardent les repos qu'on leur a donnes.
+   */
+  fixedRest?: boolean;
   soundEnabled: boolean;
   /**
    * Sonnerie de fin de repos. Absente = celle par defaut.
