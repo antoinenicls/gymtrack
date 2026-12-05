@@ -121,57 +121,59 @@ export function getDb(): Promise<IDBPDatabase<GymTrackDb>> {
           db.createObjectStore('activeSession', { keyPath: 'id' });
         }
 
-        // v2 : une routine stocke desormais chaque serie individuellement,
-        // au lieu d'un simple compteur. On deplie les anciennes routines en
-        // repetant la cible sur le nombre de series prevu, ce qui reproduit
-        // exactement ce que l'ancien modele signifiait.
-        if (oldVersion < 2 && oldVersion >= 1) {
+        // v3 : dossiers de rangement des routines.
+        if (oldVersion < 3 && !db.objectStoreNames.contains('routineFolders')) {
+          db.createObjectStore('routineFolders', { keyPath: 'id' });
+        }
+
+        // Reecriture des routines existantes, v2 et v3 en UNE seule passe.
+        //
+        // Deux curseurs paralleles sur le meme magasin (un par version)
+        // s'ecrasaient : celui de la v3 relisait la routine d'origine et la
+        // reecrivait par-dessus le depliage de la v2. Une base v1 ouverte
+        // directement par une app v3+ perdait ainsi le depliage des series.
+        if (oldVersion >= 1 && oldVersion < 3) {
           const store = transaction.objectStore('routines');
           void store.openCursor().then(function migrate(cursor): unknown {
             if (!cursor) return undefined;
-            const routine = cursor.value as LegacyRoutine;
-            const items = (routine.items ?? []).map((item) => {
-              if (Array.isArray(item.sets)) return item;
-              const count = Math.max(1, item.targetSets ?? 3);
-              return {
-                id: item.id,
-                exerciseId: item.exerciseId,
-                sets: Array.from({ length: count }, (_, i) => ({
-                  id: `${item.id}-s${i}`,
-                  type: 'normale',
-                  targetWeightKg: item.targetWeightKg ?? null,
-                  targetReps: item.targetReps ?? null,
-                  targetRpe: null,
-                })),
-                restSec: item.restSec ?? 120,
-                supersetGroup: item.supersetGroup ?? null,
-                notes: item.notes ?? '',
-                order: item.order ?? 0,
-              };
-            });
-            void cursor.update({ ...routine, items } as unknown as Routine);
+            let routine = cursor.value as unknown as LegacyRoutine & { folderId?: string | null };
+
+            // v2 : une routine stocke desormais chaque serie individuellement,
+            // au lieu d'un simple compteur. On deplie les anciennes routines en
+            // repetant la cible sur le nombre de series prevu, ce qui reproduit
+            // exactement ce que l'ancien modele signifiait.
+            if (oldVersion < 2) {
+              const items = (routine.items ?? []).map((item) => {
+                if (Array.isArray(item.sets)) return item;
+                const count = Math.max(1, item.targetSets ?? 3);
+                return {
+                  id: item.id,
+                  exerciseId: item.exerciseId,
+                  sets: Array.from({ length: count }, (_, i) => ({
+                    id: `${item.id}-s${i}`,
+                    type: 'normale',
+                    targetWeightKg: item.targetWeightKg ?? null,
+                    targetReps: item.targetReps ?? null,
+                    targetRpe: null,
+                  })),
+                  restSec: item.restSec ?? 120,
+                  supersetGroup: item.supersetGroup ?? null,
+                  notes: item.notes ?? '',
+                  order: item.order ?? 0,
+                };
+              });
+              routine = { ...routine, items };
+            }
+
+            // v3 : les routines existantes restent a la racine, aucune n'est
+            // deplacee dans un dossier sans que l'utilisateur l'ait demande.
+            if (routine.folderId === undefined) {
+              routine = { ...routine, folderId: null };
+            }
+
+            void cursor.update(routine as unknown as Routine);
             return cursor.continue().then(migrate);
           });
-        }
-
-        // v3 : dossiers de rangement des routines. Les routines existantes
-        // restent a la racine, aucune n'est deplacee sans que l'utilisateur
-        // l'ait demande.
-        if (oldVersion < 3) {
-          if (!db.objectStoreNames.contains('routineFolders')) {
-            db.createObjectStore('routineFolders', { keyPath: 'id' });
-          }
-          if (oldVersion >= 1) {
-            const store = transaction.objectStore('routines');
-            void store.openCursor().then(function assign(cursor): unknown {
-              if (!cursor) return undefined;
-              const routine = cursor.value as Routine;
-              if (routine.folderId === undefined) {
-                void cursor.update({ ...routine, folderId: null });
-              }
-              return cursor.continue().then(assign);
-            });
-          }
         }
 
         // v4 : file d'attente d'envoi (inutilisee depuis). Purement additif : aucune donnee
