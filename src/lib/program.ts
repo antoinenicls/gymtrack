@@ -13,8 +13,16 @@
  * l'import rapproche par nom normalise avant de creer ce qui manque.
  */
 
-import type { Equipment, MuscleGroup, Routine, RoutineItem, SetType } from '@/types/domain';
+import type {
+  Equipment,
+  MuscleGroup,
+  Routine,
+  RoutineItem,
+  SetType,
+  TrackingMode,
+} from '@/types/domain';
 import { carrySetMarks } from './setTypes';
+import { timedTargets } from './tracking';
 
 /** Incremente a chaque changement cassant du format. */
 export const PROGRAM_FORMAT_VERSION = 2;
@@ -27,6 +35,12 @@ export interface ProgramExercise {
   equipment: Equipment;
   defaultRestSec: number;
   defaultBarWeightKg?: number;
+  /**
+   * Facon de noter les series. Absent = charge et repetitions : les fichiers
+   * d'avant se relisent comme avant, et un exercice cree a l'import garde le
+   * mode qu'il avait chez l'expediteur.
+   */
+  tracking?: TrackingMode;
 }
 
 /** Une serie prescrite, telle qu'elle voyage dans le fichier. */
@@ -43,6 +57,10 @@ export interface ProgramSet {
    */
   toFailure?: boolean;
   dropStart?: boolean;
+  /** Cibles d'un exercice chronometre, absentes ailleurs. */
+  targetDurationSec?: number | null;
+  targetSpeedKmh?: number | null;
+  targetInclinePct?: number | null;
 }
 
 export interface ProgramItem {
@@ -134,6 +152,7 @@ export function buildProgram(input: ExportInput): Program {
               targetWeightKg: planned.targetWeightKg,
               targetReps: planned.targetReps,
               targetRpe: planned.targetRpe,
+              ...timedTargets(planned),
             })),
             restSec: item.restSec,
             supersetGroup: group,
@@ -297,6 +316,7 @@ export function materializeRoutines(
               targetWeightKg: planned.targetWeightKg ?? null,
               targetReps: planned.targetReps ?? null,
               targetRpe: planned.targetRpe ?? null,
+              ...timedTargets(planned),
             }))
           : Array.from({ length: Math.max(1, item.targetSets ?? 3) }, () => ({
               id: makeId(),

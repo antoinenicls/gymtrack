@@ -14,8 +14,9 @@ import { DropGroup } from '@/ui/DropGroup';
 import { setGroups, setNumbers } from '@/lib/dropset';
 import { isToFailure } from '@/lib/setTypes';
 import { EFFORT_LABEL, type EffortScale } from '@/lib/effort';
+import { trackingOf } from '@/lib/tracking';
 import ExerciseNote from './ExerciseNote';
-import SetRow from './SetRow';
+import SetRow, { sessionGrid } from './SetRow';
 
 interface ExerciseBlockProps {
   entry: WorkoutEntry;
@@ -59,6 +60,7 @@ export default function ExerciseBlock({
   onToggleSetDone,
   onChangeNotes,
 }: ExerciseBlockProps) {
+  const mode = trackingOf(exercise);
   return (
     <article
       className={cx(
@@ -144,17 +146,25 @@ export default function ExerciseBlock({
       {/* En-tete de colonnes */}
       <div
         className="grid items-center gap-1.5 px-3 pb-1 pt-1.5"
-        style={{
-          gridTemplateColumns: showRpe
-            ? '34px minmax(0,1fr) 58px 50px 44px 44px'
-            : '34px minmax(0,1fr) 66px 58px 44px',
-        }}
+        style={{ gridTemplateColumns: sessionGrid(mode, showRpe) }}
       >
         <ColumnHead>Série</ColumnHead>
         <ColumnHead>Précédent</ColumnHead>
-        <ColumnHead>kg</ColumnHead>
-        <ColumnHead>Reps</ColumnHead>
-        {showRpe && <ColumnHead>{EFFORT_LABEL[effortScale]}</ColumnHead>}
+        {mode === 'reps' ? (
+          <>
+            <ColumnHead>kg</ColumnHead>
+            <ColumnHead>Reps</ColumnHead>
+          </>
+        ) : (
+          <ColumnHead>Durée</ColumnHead>
+        )}
+        {mode === 'tapis' && (
+          <>
+            <ColumnHead>km/h</ColumnHead>
+            <ColumnHead>Pente</ColumnHead>
+          </>
+        )}
+        {showRpe && mode !== 'tapis' && <ColumnHead>{EFFORT_LABEL[effortScale]}</ColumnHead>}
         <ColumnHead className="text-right pr-2">✓</ColumnHead>
       </div>
 
@@ -196,6 +206,7 @@ export default function ExerciseBlock({
                   number={numbers[index] ?? null}
                   hideTypeLetter={isDrop}
                   previous={previous}
+                  mode={mode}
                   showRpe={showRpe}
                   effortScale={effortScale}
                   onChange={(patch) => onChangeSet(set.id, patch)}

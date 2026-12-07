@@ -62,6 +62,7 @@ export default function ShareProgramSheet({
           equipment: exercise.equipment,
           defaultRestSec: exercise.defaultRestSec,
           defaultBarWeightKg: exercise.defaultBarWeightKg,
+          ...(exercise.tracking && exercise.tracking !== 'reps' && { tracking: exercise.tracking }),
         };
       },
     });

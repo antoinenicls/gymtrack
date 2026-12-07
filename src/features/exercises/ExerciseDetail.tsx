@@ -14,16 +14,25 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
-import type { Exercise, PersonalRecord, Workout } from '@/types/domain';
+import type { Exercise, PersonalRecord, TrackingMode, Workout } from '@/types/domain';
 import { exerciseRepo, recordRepo, workoutRepo } from '@/services/repositories';
 import { getGuide } from '@/data/guides';
 import { guideKey } from '@/types/guide';
 import { MUSCLE_GROUP_LABELS } from '@/data/seedExercises';
-import { entryBestE1rm, entryVolume, formatWeight, workingSets } from '@/lib/metrics';
+import {
+  entryBestE1rm,
+  entryDurationSec,
+  entryVolume,
+  formatWeight,
+  loggedSets,
+  workingSets,
+} from '@/lib/metrics';
+import { formatSetDuration, hasDuration, setSummary, trackingOf } from '@/lib/tracking';
 import { monthRecords } from '@/lib/records';
 import { LineChart, type Point } from '@/ui/charts';
 import { Button, Card, SectionLabel, Sheet, Stat, cx } from '@/ui/primitives';
 import CreateExerciseSheet from './CreateExerciseSheet';
+import TrackingPicker from './TrackingPicker';
 
 const MONTH_FMT = new Intl.DateTimeFormat('fr-FR', { month: 'long' });
 
@@ -129,6 +138,39 @@ export default function ExerciseDetail({
 
   if (!exercise) return null;
 
+  const mode = trackingOf(exercise);
+  const timed = mode !== 'reps';
+
+  /**
+   * Change la facon de noter les series, sur N'IMPORTE QUEL exercice : le
+   * gainage du catalogue se note mieux en duree, et rien ne justifie de le
+   * recreer pour ca. Les seances deja faites ne sont pas reecrites : elles se
+   * lisent sur ce qu'elles contiennent (cf. `setSummary`).
+   */
+  const changeTracking = async (next: TrackingMode): Promise<void> => {
+    if (next === mode) return;
+    // Relu en base, comme a la correction : la note a pu etre enregistree a
+    // l'instant, et l'ecraser avec la copie d'avant serait une perte.
+    const current = (await exerciseRepo.get(exercise.id)) ?? exercise;
+    const { tracking: _previous, ...rest } = current;
+    // 'reps' est le mode par defaut : on retire le champ plutot que de
+    // l'ecrire, pour que l'exercice redevienne exactement ce qu'il etait.
+    const updated: Exercise = next === 'reps' ? rest : { ...rest, tracking: next };
+    await exerciseRepo.save(updated);
+    setExercise(updated);
+    onChanged?.(updated);
+  };
+
+  // Seances ou l'exercice a ete fait, en charge comme au chrono.
+  const timedEntries = workouts
+    .map((workout) => workout.entries.find((e) => e.exerciseId === exerciseId))
+    .filter((entry): entry is NonNullable<typeof entry> => !!entry && loggedSets(entry).length > 0);
+  const bestDuration = timedEntries.reduce(
+    (best, entry) => Math.max(best, ...loggedSets(entry).map((s) => s.durationSec ?? 0)),
+    0,
+  );
+  const totalDuration = timedEntries.reduce((sum, entry) => sum + entryDurationSec(entry), 0);
+
   /**
    * Correction reservee aux exercices crees : renommer un mouvement du
    * catalogue lui ferait perdre sa fiche d'execution, retrouvee par le nom.
@@ -175,6 +217,20 @@ export default function ExerciseDetail({
         />
       )}
 
+      {timed ? (
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          <Stat
+            value={bestDuration > 0 ? formatSetDuration(bestDuration) : '-'}
+            label="Plus longue"
+            accent="pr"
+          />
+          <Stat
+            value={totalDuration > 0 ? formatSetDuration(totalDuration) : '-'}
+            label="Temps total"
+          />
+          <Stat value={String(timedEntries.length)} label="Séances" accent="accent" />
+        </div>
+      ) : (
       <div className="mt-5 grid grid-cols-3 gap-3">
         <Stat
           value={record?.bestE1rm ? formatWeight(record.bestE1rm.value) : '-'}
@@ -188,6 +244,17 @@ export default function ExerciseDetail({
           label="Charge max"
         />
         <Stat value={String(points.length)} label="Séances" accent="accent" />
+      </div>
+      )}
+
+      {/* Facon de noter les series. Sur la fiche et non dans « Modifier » :
+          elle vaut aussi pour les exercices du catalogue, que l'on ne renomme
+          pas. */}
+      <div className="mt-6">
+        <SectionLabel>Séries notées en</SectionLabel>
+        <div className="mt-2">
+          <TrackingPicker value={mode} onChange={(next) => void changeTracking(next)} />
+        </div>
       </div>
 
       {month && (
@@ -234,7 +301,7 @@ export default function ExerciseDetail({
         </p>
       </div>
 
-      {points.length >= 2 && (
+      {!timed && points.length >= 2 && (
         <div className="mt-6">
           <SectionLabel>Évolution du 1RM estimé</SectionLabel>
           <Card className="mt-2 p-3">
@@ -367,8 +434,10 @@ export default function ExerciseDetail({
             {[...workouts].reverse().map((workout) => {
               const entry = workout.entries.find((e) => e.exerciseId === exercise.id);
               if (!entry) return null;
-              const sets = workingSets(entry);
+              const sets = loggedSets(entry);
               if (sets.length === 0) return null;
+              const volume = entryVolume(entry);
+              const duration = entryDurationSec(entry);
 
               return (
                 <li key={workout.id} className="px-3 py-2.5">
@@ -377,13 +446,17 @@ export default function ExerciseDetail({
                       {DATE_FMT.format(new Date(workout.startedAt))}
                     </span>
                     <span className="num text-[13px] font-bold text-ink-2">
-                      {Math.round(entryVolume(entry))} kg
+                      {volume === 0 && duration > 0
+                        ? formatSetDuration(duration)
+                        : `${Math.round(volume)} kg`}
                     </span>
                   </div>
                   <p className="num mt-1 text-[14px] font-semibold">
+                    {/* Une serie de tapis contient deja des « · » : les
+                        series s'y separent par une barre. */}
                     {sets
-                      .map((s) => `${formatWeight(s.weightKg ?? 0)} × ${s.reps ?? 0}`)
-                      .join('  ·  ')}
+                      .map((s) => setSummary(s, true))
+                      .join(sets.some(hasDuration) ? '  /  ' : '  ·  ')}
                   </p>
                 </li>
               );

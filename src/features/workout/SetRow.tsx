@@ -10,15 +10,34 @@
  */
 
 import { Check } from 'lucide-react';
-import type { WorkoutSet } from '@/types/domain';
+import type { TrackingMode, WorkoutSet } from '@/types/domain';
 import { TYPE_LABEL, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
 import { SetBadgeContent } from '@/ui/SetBadge';
 import { cx, PrBadge } from '@/ui/primitives';
-import { formatWeight } from '@/lib/metrics';
 import { previousFill } from '@/lib/previousFill';
+import { cardioDetail, formatSetDuration, hasDuration, setSummary } from '@/lib/tracking';
 import { tapFeedback } from '@/services/feedback';
 import { useDecimalInput } from '@/ui/useDecimalInput';
+import { useDurationInput } from '@/ui/useDurationInput';
 import { EFFORT_LABEL, effortMax, fromScale, toScale, type EffortScale } from '@/lib/effort';
+
+/**
+ * Colonnes de la grille, partagees avec l'entete du bloc.
+ *
+ * En duree, une seule cellule large remplace kg et reps. Sur tapis, trois
+ * cellules (duree, vitesse, inclinaison), et pas de colonne d'effort : elle ne
+ * tiendrait plus sur un ecran de 360 points, et l'effort d'une marche se lit
+ * deja dans sa vitesse et sa pente.
+ */
+export function sessionGrid(mode: TrackingMode, showRpe: boolean): string {
+  if (mode === 'tapis') return '34px minmax(0,1fr) 64px 50px 46px 44px';
+  if (mode === 'duree') {
+    return showRpe ? '34px minmax(0,1fr) 92px 44px 44px' : '34px minmax(0,1fr) 104px 44px';
+  }
+  return showRpe
+    ? '34px minmax(0,1fr) 58px 50px 44px 44px'
+    : '34px minmax(0,1fr) 66px 58px 44px';
+}
 
 interface SetRowProps {
   set: WorkoutSet;
@@ -33,6 +52,8 @@ interface SetRowProps {
   hideTypeLetter?: boolean;
   /** Prestation de la derniere seance sur ce meme rang de serie. */
   previous: WorkoutSet | null;
+  /** Facon de noter la serie, decidee par l'exercice. */
+  mode?: TrackingMode;
   showRpe: boolean;
   /** Echelle de la colonne d'effort. La valeur stockee reste un RPE. */
   effortScale: EffortScale;
@@ -48,12 +69,14 @@ export default function SetRow({
   number,
   hideTypeLetter = false,
   previous,
-  showRpe,
+  mode = 'reps',
+  showRpe: showRpeSetting,
   effortScale,
   onChange,
   onOpenMenu,
   onToggleDone,
 }: SetRowProps) {
+  const showRpe = showRpeSetting && mode !== 'tapis';
   const hasPr = (set.prKinds?.length ?? 0) > 0;
   // Record du mois : jamais en meme temps qu'un record absolu.
   const hasMonthPr = !hasPr && (set.monthPrKinds?.length ?? 0) > 0;
@@ -76,9 +99,12 @@ export default function SetRow({
         : 'bg-done-soft'
     : 'bg-white';
 
-  const previousLabel = previous
-    ? `${formatWeight(previous.weightKg ?? 0)} kg × ${previous.reps ?? 0}`
-    : '-';
+  // Lu sur ce que la serie passee CONTIENT : une seance d'avant le passage
+  // de l'exercice en duree reste chiffree en repetitions, et se lit ainsi.
+  const previousLabel = previous ? setSummary(previous) : '-';
+  // Sur tapis, deux lignes : la duree en clair, vitesse et pente dessous.
+  // Sur une seule, la colonne coupait au milieu de la vitesse.
+  const previousTwoLines = previous !== null && mode === 'tapis' && hasDuration(previous);
   // Ce qu'un appui sur le « precedent » viendrait poser dans la ligne. Null
   // quand il n'y a rien a reprendre : la case redevient alors du texte, pour
   // qu'aucun bouton ne promette une action qui ne se passerait pas.
@@ -86,11 +112,7 @@ export default function SetRow({
 
   return (
     <div
-      style={{
-        gridTemplateColumns: showRpe
-          ? '34px minmax(0,1fr) 58px 50px 44px 44px'
-          : '34px minmax(0,1fr) 66px 58px 44px',
-      }}
+      style={{ gridTemplateColumns: sessionGrid(mode, showRpeSetting) }}
       className={cx(
         'relative grid items-center gap-1.5 px-3 py-1.5 transition-colors duration-300 ease-ease',
         rowTint,
@@ -141,9 +163,13 @@ export default function SetRow({
             aria-label={`Reprendre ${previousLabel} de la séance précédente sur la série ${index + 1}`}
             className="pressable -my-1 block w-full rounded-lg py-1 active:bg-accent-soft"
           >
-            <span className="num block truncate text-center text-[14px] font-medium text-ink-3">
-              {previousLabel}
-            </span>
+            {previousTwoLines && previous ? (
+              <PreviousCardio set={previous} />
+            ) : (
+              <span className="num block truncate text-center text-[14px] font-medium text-ink-3">
+                {previousLabel}
+              </span>
+            )}
           </button>
         ) : (
           <p className="num truncate text-center text-[14px] font-medium text-ink-3">
@@ -159,27 +185,63 @@ export default function SetRow({
           qu'un appui sur « Precedent » les remplit pour de bon : le geste
           n'aurait produit aucun changement visible, donc rien qui dise qu'il a
           pris. La derniere fois se lit dans SA colonne, une seule fois. */}
-      <NumberCell
-        value={set.weightKg}
-        placeholder="0"
-        onChange={(v) => onChange({ weightKg: v })}
-        done={set.done}
-        label={`Poids série ${index + 1}`}
-        step={0.5}
-        // Deux decimales : 37,5 kg se saisit, 37,25 aussi pour les micro-charges.
-        maxDecimals={2}
-      />
+      {mode === 'reps' ? (
+        <>
+          <NumberCell
+            value={set.weightKg}
+            placeholder="0"
+            onChange={(v) => onChange({ weightKg: v })}
+            done={set.done}
+            label={`Poids série ${index + 1}`}
+            step={0.5}
+            // Deux decimales : 37,5 kg se saisit, 37,25 aussi pour les micro-charges.
+            maxDecimals={2}
+          />
 
-      <NumberCell
-        value={set.reps}
-        placeholder="0"
-        onChange={(v) => onChange({ reps: v })}
-        done={set.done}
-        label={`Répétitions série ${index + 1}`}
-        step={1}
-        // Une repetition ne se coupe pas en deux.
-        maxDecimals={0}
-      />
+          <NumberCell
+            value={set.reps}
+            placeholder="0"
+            onChange={(v) => onChange({ reps: v })}
+            done={set.done}
+            label={`Répétitions série ${index + 1}`}
+            step={1}
+            // Une repetition ne se coupe pas en deux.
+            maxDecimals={0}
+          />
+        </>
+      ) : (
+        <DurationCell
+          value={set.durationSec}
+          onChange={(v) => onChange({ durationSec: v })}
+          done={set.done}
+          label={`Durée série ${index + 1}, en minutes et secondes`}
+        />
+      )}
+
+      {mode === 'tapis' && (
+        <>
+          <NumberCell
+            value={set.speedKmh ?? null}
+            placeholder="0"
+            onChange={(v) => onChange({ speedKmh: v })}
+            done={set.done}
+            label={`Vitesse série ${index + 1}, en km/h`}
+            step={0.1}
+            maxDecimals={1}
+            max={40}
+          />
+          <NumberCell
+            value={set.inclinePct ?? null}
+            placeholder="0"
+            onChange={(v) => onChange({ inclinePct: v })}
+            done={set.done}
+            label={`Inclinaison série ${index + 1}, en pourcentage`}
+            step={0.5}
+            maxDecimals={1}
+            max={40}
+          />
+        </>
+      )}
 
       {showRpe && (
         <NumberCell
@@ -233,6 +295,52 @@ export default function SetRow({
 }
 
 /* -------------------------------------------------------------------------- */
+
+/** « Precedent » d'une serie de tapis, sur deux lignes. */
+function PreviousCardio({ set }: { set: WorkoutSet }) {
+  // Sans « km/h » : l'entete de la colonne voisine le dit, et la ligne
+  // complete etait coupee sur un ecran de 375 points.
+  const detail = cardioDetail(set, true);
+  return (
+    <span className="num block text-center font-medium leading-tight text-ink-3">
+      <span className="block truncate text-[14px]">{formatSetDuration(set.durationSec ?? 0)}</span>
+      {detail && <span className="block truncate text-[11px]">{detail}</span>}
+    </span>
+  );
+}
+
+/**
+ * Cellule de duree. Pave numerique, et le cadran se remplit par la droite :
+ * 1, 3, 0 donne 1:30 (cf. `lib/tracking`).
+ */
+function DurationCell({
+  value,
+  onChange,
+  done,
+  label,
+}: {
+  value: number | null | undefined;
+  onChange: (seconds: number | null) => void;
+  done: boolean;
+  label: string;
+}) {
+  const field = useDurationInput({ value, onChange });
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      enterKeyHint="next"
+      aria-label={label}
+      placeholder="0:00"
+      {...field}
+      className={cx(
+        'num h-9 w-full rounded-lg border-0 text-center font-display text-[16px] font-bold',
+        'placeholder:font-medium placeholder:text-ink-3 focus:outline-none',
+        done ? 'bg-transparent text-ink' : 'bg-alt text-ink focus:bg-accent-soft',
+      )}
+    />
+  );
+}
 
 /**
  * Cellule numerique.

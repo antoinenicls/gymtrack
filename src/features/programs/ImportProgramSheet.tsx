@@ -75,6 +75,10 @@ export default function ImportProgramSheet({
         equipment: missing.equipment,
         defaultRestSec: missing.defaultRestSec,
         defaultBarWeightKg: missing.defaultBarWeightKg,
+        // Le fichier vient d'ailleurs : seul un mode connu est repris.
+        ...((missing.tracking === 'duree' || missing.tracking === 'tapis') && {
+          tracking: missing.tracking,
+        }),
         isCustom: true,
       });
       refToId.set(normalizeRef(missing.name), created.id);

@@ -28,6 +28,7 @@ import {
   MOLLETS_GUIDES,
 } from './jambes';
 import { ABDOMINAUX_GUIDES } from './abdominaux';
+import { CARDIO_GUIDES } from './cardio';
 
 export const GUIDES: ExerciseGuide[] = [
   ...PECTORAUX_GUIDES,
@@ -42,6 +43,7 @@ export const GUIDES: ExerciseGuide[] = [
   ...FESSIERS_GUIDES,
   ...MOLLETS_GUIDES,
   ...ABDOMINAUX_GUIDES,
+  ...CARDIO_GUIDES,
 ];
 
 const GUIDE_BY_KEY = new Map(GUIDES.map((g) => [g.key, g]));

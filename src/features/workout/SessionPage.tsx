@@ -42,7 +42,7 @@ import {
 import { useExerciseRevision } from '@/services/useExerciseRevision';
 import { sessionClockStart, useWorkoutStore } from './workoutStore';
 import { prFeedback, tapFeedback } from '@/services/feedback';
-import { entryWorkingSetCount, formatElapsed, workingSets, workoutVolume } from '@/lib/metrics';
+import { entryWorkingSetCount, formatElapsed, loggedSets, workoutVolume } from '@/lib/metrics';
 import { setGroups } from '@/lib/dropset';
 import { isToFailure } from '@/lib/setTypes';
 import { timeAgo } from '@/lib/timeAgo';
@@ -1172,7 +1172,7 @@ function LiveWorkout({
       for (const id of ids) {
         const last = await workoutRepo.lastEntryFor(id);
         const entry = last?.workout.entries[last.entryIndex];
-        if (entry) previousMap.set(id, workingSets(entry));
+        if (entry) previousMap.set(id, loggedSets(entry));
       }
       setPrevious(previousMap);
     })();

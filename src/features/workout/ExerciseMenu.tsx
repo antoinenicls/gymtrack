@@ -11,6 +11,7 @@ import { ArrowUpDown, Flame, Trash2 } from 'lucide-react';
 import type { Exercise, Workout } from '@/types/domain';
 import { useWorkoutStore } from './workoutStore';
 import { suggestProgression } from '@/lib/progression';
+import { trackingOf } from '@/lib/tracking';
 import { Banner, Button, Sheet } from '@/ui/primitives';
 import RestPicker from './RestPicker';
 import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
@@ -48,6 +49,9 @@ export default function ExerciseMenu({
 
   if (!entry) return null;
 
+  // L'echauffement se calcule sur une charge : rien a generer pour une duree.
+  const timed = trackingOf(exercise) !== 'reps';
+
   return (
     <Sheet open onClose={onClose} title={exercise?.name ?? 'Exercice'}>
       <div className="space-y-5 pb-2">
@@ -72,17 +76,19 @@ export default function ExerciseMenu({
         </div>
 
         <div className="space-y-2">
-          <Button
-            variant="secondary"
-            full
-            onClick={() => {
-              void store.addWarmupSets(entry.id);
-              onClose();
-            }}
-          >
-            <Flame size={17} strokeWidth={2.2} />
-            Générer l’échauffement
-          </Button>
+          {!timed && (
+            <Button
+              variant="secondary"
+              full
+              onClick={() => {
+                void store.addWarmupSets(entry.id);
+                onClose();
+              }}
+            >
+              <Flame size={17} strokeWidth={2.2} />
+              Générer l’échauffement
+            </Button>
+          )}
 
           {/* Pas de fleches ici : monter un exercice depuis son propre menu
               revenait a le bouger a l'aveugle, la feuille cachant justement
@@ -116,11 +122,13 @@ export default function ExerciseMenu({
           />
         </div>
 
+        {!timed && (
         <p className="text-[13px] leading-relaxed text-ink-3">
           L’échauffement se calcule à partir de ta première série effective : 50 % puis 80 %,
           arrondis à une charge réellement chargeable sur ta barre. Deux séries au maximum, pour
           ne pas y passer la séance.
         </p>
+        )}
       </div>
     </Sheet>
   );

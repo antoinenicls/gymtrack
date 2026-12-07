@@ -8,12 +8,15 @@
 import type { Exercise, Workout } from '@/types/domain';
 import {
   entryBestWeight,
+  entryDurationSec,
   entryVolume,
   formatWeight,
+  loggedSets,
   workingSets,
   entryWorkingSetCount,
 } from './metrics';
 import { e1rmValue } from './e1rm';
+import { hasDuration, setSummary } from './tracking';
 
 /**
  * Export CSV de l'historique complet, une ligne par serie.
@@ -38,6 +41,11 @@ export function buildHistoryCsv(workouts: Workout[], exercises: Map<string, Exer
     'e1rm_kg',
     'record',
     'notes_exercice',
+    // Ajoutees en fin de ligne : un tableur deja branche sur les colonnes
+    // d'avant continue de les trouver a la meme place.
+    'duree_s',
+    'vitesse_kmh',
+    'inclinaison_pct',
   ];
 
   const rows: string[][] = [headers];
@@ -65,9 +73,14 @@ export function buildHistoryCsv(workouts: Workout[], exercises: Map<string, Exer
           String(reps),
           set.rpe !== null ? decimal(set.rpe) : '',
           set.type === 'echauffement' ? '0' : decimal(weight * reps),
-          set.done && set.type !== 'echauffement' ? decimal(e1rmValue(weight, reps)) : '',
+          set.done && set.type !== 'echauffement' && reps > 0
+            ? decimal(e1rmValue(weight, reps))
+            : '',
           set.prKinds && set.prKinds.length > 0 ? set.prKinds.join('+') : '',
           entry.notes,
+          set.durationSec != null ? String(set.durationSec) : '',
+          set.speedKmh != null ? decimal(set.speedKmh) : '',
+          set.inclinePct != null ? decimal(set.inclinePct) : '',
         ]);
       });
     }
@@ -82,6 +95,8 @@ export interface WorkoutSummaryLine {
   exerciseName: string;
   sets: number;
   volumeKg: number;
+  /** Temps total des series chronometrees, en secondes. 0 en charge. */
+  durationSec: number;
   topSet: string;
   bestE1rm: number;
   hasPr: boolean;
@@ -97,10 +112,18 @@ export function summarizeWorkout(
 
   for (const entry of workout.entries) {
     const sets = workingSets(entry);
-    if (sets.length === 0) continue;
+    const logged = loggedSets(entry);
+    if (logged.length === 0) continue;
 
     const heaviest = entryBestWeight(entry);
     const topSet = sets.find((s) => (s.weightKg ?? 0) === heaviest);
+    // Sans serie en charge, la meilleure serie est la plus longue.
+    const longest = logged
+      .filter(hasDuration)
+      .reduce<(typeof logged)[number] | undefined>(
+        (best, s) => ((s.durationSec ?? 0) > (best?.durationSec ?? 0) ? s : best),
+        undefined,
+      );
 
     lines.push({
       exerciseName: exercises.get(entry.exerciseId)?.name ?? 'Exercice supprimé',
@@ -108,7 +131,12 @@ export function summarizeWorkout(
       // l'entete de la seance, juste au-dessus, en comptait deux.
       sets: entryWorkingSetCount(entry),
       volumeKg: entryVolume(entry),
-      topSet: topSet ? `${formatWeight(topSet.weightKg ?? 0)} kg x ${topSet.reps}` : '',
+      durationSec: entryDurationSec(entry),
+      topSet: topSet
+        ? `${formatWeight(topSet.weightKg ?? 0)} kg x ${topSet.reps}`
+        : longest
+          ? setSummary(longest)
+          : '',
       bestE1rm: sets.reduce((b, s) => Math.max(b, e1rmValue(s.weightKg ?? 0, s.reps ?? 0)), 0),
       hasPr: sets.some((s) => (s.prKinds?.length ?? 0) > 0),
       hasMonthPr: sets.some((s) => (s.monthPrKinds?.length ?? 0) > 0),

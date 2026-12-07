@@ -53,6 +53,9 @@ import { Banner, Button, EmptyState, Sheet, cx } from '@/ui/primitives';
 import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
 import { useAutoGrow } from '@/ui/useAutoGrow';
 import { useDecimalInput } from '@/ui/useDecimalInput';
+import { useDurationInput } from '@/ui/useDurationInput';
+import { timedTargets, trackingOf } from '@/lib/tracking';
+import type { TrackingMode } from '@/types/domain';
 
 export default function RoutineEditorPage() {
   const { routineId } = useParams<{ routineId: string }>();
@@ -168,6 +171,7 @@ export default function RoutineEditorPage() {
           targetWeightKg: last?.targetWeightKg ?? null,
           targetReps: last?.targetReps ?? null,
           targetRpe: last?.targetRpe ?? null,
+          ...timedTargets(last),
         },
       ],
     });
@@ -197,6 +201,7 @@ export default function RoutineEditorPage() {
       targetWeightKg: model?.targetWeightKg ?? null,
       targetReps: model?.targetReps ?? null,
       targetRpe: model?.targetRpe ?? null,
+      ...timedTargets(model),
     });
     updateItem(itemId, { sets });
   };
@@ -384,6 +389,9 @@ export default function RoutineEditorPage() {
               const linked =
                 item.supersetGroup !== null && previous?.supersetGroup === item.supersetGroup;
               const exercise = exercises.get(item.exerciseId);
+              const mode = trackingOf(exercise);
+              // Sur tapis, pas de colonne d'effort : elle ne tiendrait pas.
+              const rpeShown = showRpe && mode !== 'tapis';
               const letter = run.length > 1 ? letters[runIndex] ?? null : null;
 
               return (
@@ -459,13 +467,25 @@ export default function RoutineEditorPage() {
                       ces deux colonnes ne veulent rien dire hors entrainement. */}
                   <div
                     className="grid items-center gap-1.5 px-3 pb-1 pt-1.5"
-                    style={{ gridTemplateColumns: GRID(showRpe) }}
+                    style={{ gridTemplateColumns: GRID(mode, showRpe) }}
                   >
                     <ColumnHead>Série</ColumnHead>
                     <ColumnHead className="pl-1 text-left">Type</ColumnHead>
-                    <ColumnHead>kg cible</ColumnHead>
-                    <ColumnHead>Reps</ColumnHead>
-                    {showRpe && <ColumnHead>{EFFORT_LABEL[effortScale]}</ColumnHead>}
+                    {mode === 'reps' ? (
+                      <>
+                        <ColumnHead>kg cible</ColumnHead>
+                        <ColumnHead>Reps</ColumnHead>
+                      </>
+                    ) : (
+                      <ColumnHead>Durée</ColumnHead>
+                    )}
+                    {mode === 'tapis' && (
+                      <>
+                        <ColumnHead>km/h</ColumnHead>
+                        <ColumnHead>Pente</ColumnHead>
+                      </>
+                    )}
+                    {rpeShown && <ColumnHead>{EFFORT_LABEL[effortScale]}</ColumnHead>}
                     <ColumnHead />
                   </div>
 
@@ -491,7 +511,7 @@ export default function RoutineEditorPage() {
                       <Fragment key={set.id}>
                       <div
                         className="grid items-center gap-1.5 px-3 py-1.5"
-                        style={{ gridTemplateColumns: GRID(showRpe) }}
+                        style={{ gridTemplateColumns: GRID(mode, showRpe) }}
                       >
                         <button
                           type="button"
@@ -545,24 +565,57 @@ export default function RoutineEditorPage() {
                           </div>
                         )}
 
-                        <TargetCell
-                          value={set.targetWeightKg}
-                          placeholder="libre"
-                          label={`Charge cible série ${setIndex + 1}`}
-                          onChange={(v) => updateSet(item.id, set.id, { targetWeightKg: v })}
-                          // 37,5 kg doit se prescrire aussi precisement qu'il se souleve.
-                          maxDecimals={2}
-                        />
+                        {mode === 'reps' ? (
+                          <>
+                            <TargetCell
+                              value={set.targetWeightKg}
+                              placeholder="libre"
+                              label={`Charge cible série ${setIndex + 1}`}
+                              onChange={(v) => updateSet(item.id, set.id, { targetWeightKg: v })}
+                              // 37,5 kg doit se prescrire aussi precisement qu'il se souleve.
+                              maxDecimals={2}
+                            />
 
-                        <TargetCell
-                          value={set.targetReps}
-                          placeholder="-"
-                          label={`Répétitions cibles série ${setIndex + 1}`}
-                          onChange={(v) => updateSet(item.id, set.id, { targetReps: v })}
-                          maxDecimals={0}
-                        />
+                            <TargetCell
+                              value={set.targetReps}
+                              placeholder="-"
+                              label={`Répétitions cibles série ${setIndex + 1}`}
+                              onChange={(v) => updateSet(item.id, set.id, { targetReps: v })}
+                              maxDecimals={0}
+                            />
+                          </>
+                        ) : (
+                          <TargetDurationCell
+                            value={set.targetDurationSec}
+                            label={`Durée cible série ${setIndex + 1}, en minutes et secondes`}
+                            onChange={(v) =>
+                              updateSet(item.id, set.id, { targetDurationSec: v })
+                            }
+                          />
+                        )}
 
-                        {showRpe && (
+                        {mode === 'tapis' && (
+                          <>
+                            <TargetCell
+                              value={set.targetSpeedKmh ?? null}
+                              placeholder="-"
+                              label={`Vitesse cible série ${setIndex + 1}, en km/h`}
+                              onChange={(v) => updateSet(item.id, set.id, { targetSpeedKmh: v })}
+                              maxDecimals={1}
+                              max={40}
+                            />
+                            <TargetCell
+                              value={set.targetInclinePct ?? null}
+                              placeholder="-"
+                              label={`Inclinaison cible série ${setIndex + 1}, en pourcentage`}
+                              onChange={(v) => updateSet(item.id, set.id, { targetInclinePct: v })}
+                              maxDecimals={1}
+                              max={40}
+                            />
+                          </>
+                        )}
+
+                        {rpeShown && (
                           <TargetCell
                             value={toScale(set.targetRpe, effortScale)}
                             placeholder="-"
@@ -689,13 +742,7 @@ export default function RoutineEditorPage() {
                   exerciseId,
                   // Trois series normales par defaut : le format le plus courant,
                   // et il suffit d'en retirer une si besoin.
-                  sets: Array.from({ length: 3 }, () => ({
-                    id: newId(),
-                    type: 'normale' as SetType,
-                    targetWeightKg: null,
-                    targetReps: 8,
-                    targetRpe: null,
-                  })),
+                  sets: defaultPlannedSets(trackingOf(fresh.get(exerciseId))),
                   restSec: defaultRestFor(fresh.get(exerciseId), settings),
                   supersetGroup: null,
                   notes: '',
@@ -864,10 +911,57 @@ function FolderChip({
  * mots. Chaque pixel repris ici est un pixel de plus pour « Dégressive », qui
  * se lisait « Dégress… » sur un ecran de 360 points.
  */
-const GRID = (showRpe: boolean): string =>
-  showRpe
+const GRID = (mode: TrackingMode, showRpe: boolean): string => {
+  if (mode === 'tapis') return '34px minmax(0,1fr) 62px 46px 44px 32px';
+  if (mode === 'duree') {
+    return showRpe ? '34px minmax(0,1fr) 84px 42px 32px' : '34px minmax(0,1fr) 96px 36px';
+  }
+  return showRpe
     ? '34px minmax(0,1fr) 60px 48px 42px 32px'
     : '34px minmax(0,1fr) 70px 60px 36px';
+};
+
+/**
+ * Series prevues pour un exercice qu'on ajoute.
+ *
+ * Trois series de 8 en charge : le format le plus courant, et il suffit d'en
+ * retirer une. Une duree n'a pas de « format courant » : trois series a
+ * renseigner pour un gainage, une seule pour le tapis, ou l'on fait d'habitude
+ * un bloc continu.
+ */
+function defaultPlannedSets(mode: TrackingMode): RoutineSet[] {
+  const count = mode === 'tapis' ? 1 : 3;
+  return Array.from({ length: count }, () => ({
+    id: newId(),
+    type: 'normale' as SetType,
+    targetWeightKg: null,
+    targetReps: mode === 'reps' ? 8 : null,
+    targetRpe: null,
+  }));
+}
+
+/** Cible de duree, saisie comme en seance (1, 3, 0 donne 1:30). */
+function TargetDurationCell({
+  value,
+  label,
+  onChange,
+}: {
+  value: number | null | undefined;
+  label: string;
+  onChange: (seconds: number | null) => void;
+}) {
+  const field = useDurationInput({ value, onChange });
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label={label}
+      placeholder="0:00"
+      {...field}
+      className="num h-9 w-full rounded-lg border-0 bg-alt text-center font-display text-[16px] font-bold placeholder:text-[13px] placeholder:font-medium placeholder:text-ink-3 focus:bg-accent-soft focus:outline-none"
+    />
+  );
+}
 
 
 /**

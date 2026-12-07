@@ -8,11 +8,11 @@ import { exerciseRepo, workoutRepo } from '@/services/repositories';
 import {
   formatDuration,
   formatVolume,
-  formatWeight,
   workoutAverageRpe,
   workoutVolume,
 } from '@/lib/metrics';
 import { TYPE_LABEL, TYPE_STYLE, isToFailure } from '@/lib/setTypes';
+import { setSummary } from '@/lib/tracking';
 import { SetBadgeContent } from '@/ui/SetBadge';
 import { setGroups, setNumbers } from '@/lib/dropset';
 import { DropGroup } from '@/ui/DropGroup';
@@ -171,7 +171,7 @@ export default function WorkoutDetailPage() {
                           />
                         </span>
                         <span className="num flex-1 font-display text-[15px] font-bold">
-                          {formatWeight(set.weightKg ?? 0)} kg × {set.reps ?? 0}
+                          {setSummary(set)}
                         </span>
                         {set.rpe !== null && (
                           <span className="num text-[13px] text-ink-2">

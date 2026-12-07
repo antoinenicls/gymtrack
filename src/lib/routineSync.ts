@@ -12,8 +12,9 @@
  */
 
 import type { Routine, RoutineItem, RoutineSet, Workout } from '@/types/domain';
-import { performedSets, workingSets } from './metrics';
+import { loggedSets, performedSets } from './metrics';
 import { carrySetMarks } from './setTypes';
+import { timedTargetsFromSet } from './tracking';
 
 /**
  * Transforme une seance improvisee en seance enregistree.
@@ -38,7 +39,7 @@ export function buildRoutineFromWorkout(
   makeId: () => string,
   now: number = Date.now(),
 ): Routine {
-  const performed = workout.entries.filter((entry) => workingSets(entry).length > 0);
+  const performed = workout.entries.filter((entry) => loggedSets(entry).length > 0);
 
   const items: RoutineItem[] = performed.map((entry, index) => ({
     id: makeId(),
@@ -50,6 +51,7 @@ export function buildRoutineFromWorkout(
       targetWeightKg: set.weightKg,
       targetReps: set.reps,
       targetRpe: null,
+      ...timedTargetsFromSet(set),
     })),
     restSec: entry.restSec,
     supersetGroup: entry.supersetGroup,
@@ -73,7 +75,7 @@ export function buildRoutineFromWorkout(
 
 /** Vrai s'il y a matiere a enregistrer : au moins une serie de travail. */
 export function canBuildRoutine(workout: Workout): boolean {
-  return workout.entries.some((entry) => workingSets(entry).length > 0);
+  return workout.entries.some((entry) => loggedSets(entry).length > 0);
 }
 
 export interface RoutineDiff {
@@ -104,7 +106,7 @@ export function diffRoutineFromWorkout(
 ): RoutineDiff {
   const changes: string[] = [];
 
-  const performed = workout.entries.filter((entry) => workingSets(entry).length > 0);
+  const performed = workout.entries.filter((entry) => loggedSets(entry).length > 0);
 
   const routineExerciseIds = routine.items.map((i) => i.exerciseId);
   const workoutExerciseIds = performed.map((e) => e.exerciseId);
@@ -128,7 +130,7 @@ export function diffRoutineFromWorkout(
     // travail seulement. Un echauffement n'est pas une serie de plus, il ne
     // doit donc pas faire dire « passerait de 3 a 5 series ».
     const done = performedSets(entry);
-    const travail = workingSets(entry);
+    const travail = loggedSets(entry);
 
     if (previousItem) {
       const name = exerciseName(entry.exerciseId) ?? 'Un exercice';
@@ -160,6 +162,7 @@ export function diffRoutineFromWorkout(
       ...carrySetMarks(set),
       targetWeightKg: set.weightKg,
       targetReps: set.reps,
+      ...timedTargetsFromSet(set),
       // Le RPE constate n'est pas une cible : c'est ce qu'a coute l'effort,
       // pas ce qu'on vise. On conserve la consigne d'origine.
       targetRpe: previousItem?.sets[setIndex]?.targetRpe ?? null,
@@ -191,6 +194,22 @@ export function diffRoutineFromWorkout(
     });
   });
   if (weightChanged) changes.push('Les charges cibles seraient mises à jour');
+
+  // Meme chose pour les exercices chronometres : duree, vitesse, inclinaison.
+  const timedChanged = performed.some((entry) => {
+    const previousItem = routine.items.find((i) => i.exerciseId === entry.exerciseId);
+    if (!previousItem) return false;
+    return performedSets(entry).some((set, i) => {
+      const target = previousItem.sets[i];
+      return (
+        target !== undefined &&
+        ((target.targetDurationSec ?? null) !== (set.durationSec ?? null) ||
+          (target.targetSpeedKmh ?? null) !== (set.speedKmh ?? null) ||
+          (target.targetInclinePct ?? null) !== (set.inclinePct ?? null))
+      );
+    });
+  });
+  if (timedChanged) changes.push('Les durées et réglages de tapis seraient mis à jour');
 
   return {
     changed: changes.length > 0,

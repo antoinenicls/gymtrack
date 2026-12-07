@@ -7,7 +7,8 @@
  * une saisie qu'on peut recopier a l'identique n'a aucune raison d'etre
  * manuelle, surtout entre deux series avec les mains moites.
  *
- * CE QUI SE RECOPIE : la charge et les repetitions, rien d'autre.
+ * CE QUI SE RECOPIE : la charge et les repetitions, ou, sur un exercice
+ * chronometre, la duree, la vitesse et l'inclinaison. Rien d'autre.
  *
  *  - Pas le RPE. C'est le cout ressenti de la serie de CE jour-la ; le
  *    preremplir ferait dire a la seance une penibilite qu'on n'a pas encore
@@ -19,7 +20,9 @@
 
 import type { WorkoutSet } from '@/types/domain';
 
-export type PreviousFill = Partial<Pick<WorkoutSet, 'weightKg' | 'reps'>>;
+export type PreviousFill = Partial<
+  Pick<WorkoutSet, 'weightKg' | 'reps' | 'durationSec' | 'speedKmh' | 'inclinePct'>
+>;
 
 /**
  * Ce qu'il y a a reprendre d'une serie passee, ou `null` s'il n'y a rien.
@@ -35,6 +38,9 @@ export function previousFill(previous: WorkoutSet | null | undefined): PreviousF
   const patch: PreviousFill = {};
   if (previous.weightKg !== null) patch.weightKg = previous.weightKg;
   if (previous.reps !== null) patch.reps = previous.reps;
+  if (previous.durationSec != null) patch.durationSec = previous.durationSec;
+  if (previous.speedKmh != null) patch.speedKmh = previous.speedKmh;
+  if (previous.inclinePct != null) patch.inclinePct = previous.inclinePct;
 
   return Object.keys(patch).length > 0 ? patch : null;
 }

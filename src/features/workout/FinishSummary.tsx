@@ -5,6 +5,7 @@ import { Play, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import type { Exercise, Workout } from '@/types/domain';
 import { exerciseRepo, newId, routineRepo, workoutRepo } from '@/services/repositories';
 import { summarizeWorkout } from '@/lib/exports';
+import { formatSetDuration } from '@/lib/tracking';
 import {
   buildRoutineFromWorkout,
   canBuildRoutine,
@@ -124,7 +125,10 @@ export default function FinishSummary({
                 </div>
                 {line.hasPr ? <PrBadge /> : line.hasMonthPr && <PrBadge month />}
                 <p className="num shrink-0 font-display text-[15px] font-bold text-ink-2">
-                  {formatVolume(line.volumeKg)}
+                  {/* Un exercice chronometre n'a pas de tonnage : son temps. */}
+                  {line.volumeKg === 0 && line.durationSec > 0
+                    ? formatSetDuration(line.durationSec)
+                    : formatVolume(line.volumeKg)}
                 </p>
               </li>
             ))}

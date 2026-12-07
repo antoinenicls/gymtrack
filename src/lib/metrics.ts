@@ -23,6 +23,24 @@ export function workingSets(entry: WorkoutEntry): WorkoutSet[] {
 }
 
 /**
+ * Series de travail validees qui portent quelque chose : charge et reps comme
+ * `workingSets`, OU une duree (gainage, tapis).
+ *
+ * `workingSets` reste la liste des series EN CHARGE : volume, 1RM et records
+ * n'ont pas de sens sur une planche de 60 secondes, et y faire entrer une
+ * serie sans kilos ni reps la compterait pour zero dans chaque moyenne. Celle-ci
+ * repond a une autre question, « qu'est-ce qui a ete fait ? » : compter les
+ * series, afficher la derniere fois, reporter sur la routine.
+ */
+export function loggedSets(entry: WorkoutEntry): WorkoutSet[] {
+  return entry.sets.filter(
+    (s) =>
+      isWorkingSet(s) &&
+      ((s.weightKg !== null && s.reps !== null && s.reps > 0) || (s.durationSec ?? 0) > 0),
+  );
+}
+
+/**
  * Series REELLEMENT REALISEES, echauffement compris.
  *
  * Distinct de `workingSets`, et la distinction est le sujet : un echauffement
@@ -40,7 +58,8 @@ export function workingSets(entry: WorkoutEntry): WorkoutSet[] {
  */
 export function performedSets(entry: WorkoutEntry): WorkoutSet[] {
   return entry.sets.filter((s) =>
-    s.done && (s.type === 'echauffement' || (s.reps !== null && s.reps > 0)),
+    s.done &&
+    (s.type === 'echauffement' || (s.reps !== null && s.reps > 0) || (s.durationSec ?? 0) > 0),
   );
 }
 
@@ -64,8 +83,14 @@ export function entryWorkingSetCount(entry: WorkoutEntry): number {
    * palier laisse vide au milieu d'une degressive ne doit pas la couper en
    * deux, et c'est bien ce que fait ce decoupage.
    */
-  const retenues = new Set(workingSets(entry));
+  // `loggedSets` et non `workingSets` : une planche de 60 s est une serie.
+  const retenues = new Set(loggedSets(entry));
   return setGroups(entry.sets).filter((group) => group.some((set) => retenues.has(set))).length;
+}
+
+/** Temps total des series chronometrees d'un exercice, en secondes. */
+export function entryDurationSec(entry: WorkoutEntry): number {
+  return loggedSets(entry).reduce((sum, s) => sum + (s.durationSec ?? 0), 0);
 }
 
 /** Tonnage : somme des poids x reps sur les series effectives. */

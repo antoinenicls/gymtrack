@@ -40,6 +40,7 @@ import {
 import { entryVolume, entryWorkingSetCount, performedSets } from '@/lib/metrics';
 import { endsDropGroup } from '@/lib/dropset';
 import { carrySetMarks } from '@/lib/setTypes';
+import { timedFields, timedFieldsFromTargets } from '@/lib/tracking';
 import { e1rmValue } from '@/lib/e1rm';
 import { generateWarmup } from '@/lib/warmup';
 import { defaultRestFor, restBelongsTo } from '@/lib/restTimer';
@@ -314,6 +315,8 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
             ...blankSet(planned.targetWeightKg, planned.targetReps),
             type: planned.type,
             ...carrySetMarks(planned),
+            // Duree, vitesse et inclinaison prevues, pour un exercice chronometre.
+            ...timedFieldsFromTargets(planned),
           })),
           notes: item.notes,
           restSec: item.restSec,
@@ -572,7 +575,13 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
         // La nouvelle serie reprend la charge de la precedente : c'est ce que
         // l'athlete fait neuf fois sur dix, autant lui epargner la saisie.
         const last = [...entry.sets].reverse().find((s) => s.type !== 'echauffement');
-        entry.sets.push(blankSet(last?.weightKg ?? null, last?.reps ?? null));
+        // Meme chose pour la duree, la vitesse et l'inclinaison d'un exercice
+        // chronometre : 30 min a 5,5 km/h se repetent plus souvent qu'ils ne
+        // changent.
+        entry.sets.push({
+          ...blankSet(last?.weightKg ?? null, last?.reps ?? null),
+          ...timedFields(last),
+        });
       });
     },
 
@@ -601,7 +610,10 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => {
           .reverse()
           .find((s) => s.type !== 'echauffement');
         const model = above ?? entry.sets[index];
-        entry.sets.splice(index, 0, blankSet(model?.weightKg ?? null, model?.reps ?? null));
+        entry.sets.splice(index, 0, {
+          ...blankSet(model?.weightKg ?? null, model?.reps ?? null),
+          ...timedFields(model),
+        });
       });
     },
 

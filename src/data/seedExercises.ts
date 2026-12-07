@@ -9,9 +9,12 @@
  * polyarticulaire = long, isolation legere = court.
  */
 
-import type { Equipment, MuscleGroup } from '@/types/domain';
+import type { Equipment, MuscleGroup, TrackingMode } from '@/types/domain';
 
-export const SEED_VERSION = 2;
+/**
+ * v3 : exercices chronometres (gainage en duree, cardio et tapis).
+ */
+export const SEED_VERSION = 3;
 
 export interface SeedExercise {
   name: string;
@@ -19,6 +22,8 @@ export interface SeedExercise {
   equipment: Equipment;
   defaultRestSec: number;
   defaultBarWeightKg?: number;
+  /** Facon de noter les series. Absent = charge et repetitions. */
+  tracking?: TrackingMode;
 }
 
 export const SEED_EXERCISES: SeedExercise[] = [
@@ -106,8 +111,15 @@ export const SEED_EXERCISES: SeedExercise[] = [
   // Abdominaux
   { name: 'Crunch à la poulie', muscleGroup: 'abdominaux', equipment: 'poulie', defaultRestSec: 60 },
   { name: 'Relevé de jambes suspendu', muscleGroup: 'abdominaux', equipment: 'poids du corps', defaultRestSec: 60 },
-  { name: 'Gainage', muscleGroup: 'abdominaux', equipment: 'poids du corps', defaultRestSec: 60 },
+  { name: 'Gainage', muscleGroup: 'abdominaux', equipment: 'poids du corps', defaultRestSec: 60, tracking: 'duree' },
   { name: 'Roue abdominale', muscleGroup: 'abdominaux', equipment: 'autre', defaultRestSec: 90 },
+
+  // Cardio. Au chrono, pas aux repetitions ; vitesse et pente en plus sur le
+  // tapis. Repos court : on enchaine rarement deux blocs de cardio.
+  { name: 'Marche inclinée', muscleGroup: 'cardio', equipment: 'machine', defaultRestSec: 60, tracking: 'tapis' },
+  { name: 'Course sur tapis', muscleGroup: 'cardio', equipment: 'machine', defaultRestSec: 60, tracking: 'tapis' },
+  { name: 'Vélo', muscleGroup: 'cardio', equipment: 'machine', defaultRestSec: 60, tracking: 'duree' },
+  { name: 'Rameur', muscleGroup: 'cardio', equipment: 'machine', defaultRestSec: 60, tracking: 'duree' },
 ];
 
 export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {

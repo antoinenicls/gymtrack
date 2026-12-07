@@ -15,10 +15,11 @@
  */
 
 import { useEffect, useState } from 'react';
-import type { Equipment, Exercise, MuscleGroup } from '@/types/domain';
+import type { Equipment, Exercise, MuscleGroup, TrackingMode } from '@/types/domain';
 import { MUSCLE_GROUP_LABELS, MUSCLE_GROUP_ORDER } from '@/data/seedExercises';
 import { exerciseRepo } from '@/services/repositories';
 import { Button, Sheet, cx } from '@/ui/primitives';
+import TrackingPicker from './TrackingPicker';
 
 const EQUIPMENTS: Equipment[] = [
   'barre',
@@ -50,6 +51,7 @@ export default function CreateExerciseSheet({
   const [group, setGroup] = useState<MuscleGroup>('pectoraux');
   const [equipment, setEquipment] = useState<Equipment>('barre');
   const [notes, setNotes] = useState('');
+  const [tracking, setTracking] = useState<TrackingMode>('reps');
 
   useEffect(() => {
     if (!open) return;
@@ -60,6 +62,7 @@ export default function CreateExerciseSheet({
     } else {
       setName(initialName);
       setNotes('');
+      setTracking('reps');
     }
   }, [open, initialName, exercise]);
 
@@ -83,6 +86,8 @@ export default function CreateExerciseSheet({
       equipment,
       defaultRestSec: 120,
       isCustom: true,
+      // 'reps' est le defaut : on n'ecrit le champ que pour un autre mode.
+      ...(tracking !== 'reps' && { tracking }),
       // Champ optionnel : on ne stocke pas une chaine vide, sans quoi on ne
       // distingue plus « note effacee » de « jamais renseignee ».
       ...(trimmedNotes === '' ? {} : { notes: trimmedNotes }),
@@ -136,6 +141,16 @@ export default function CreateExerciseSheet({
             ))}
           </div>
         </div>
+
+        {/* En correction, le mode se change sur la fiche, ou il vaut aussi
+            pour les exercices du catalogue : deux endroits pour le meme
+            reglage finiraient par se contredire. */}
+        {!exercise && (
+          <div>
+            <p className="mb-1.5 text-[13px] font-semibold text-ink-2">Séries notées en</p>
+            <TrackingPicker value={tracking} onChange={setTracking} />
+          </div>
+        )}
 
         {/* En correction, la note reste sur la fiche, qui l'edite deja : deux
             champs pour le meme texte finiraient par se contredire. */}

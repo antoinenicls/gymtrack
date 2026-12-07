@@ -9,7 +9,7 @@
 import { DEFAULT_SETTINGS, getDb } from '../db';
 import { SEED_EXERCISES, SEED_VERSION } from '@/data/seedExercises';
 import { emptyRecord, rebuildRecords } from '@/lib/records';
-import { workingSets } from '@/lib/metrics';
+import { loggedSets } from '@/lib/metrics';
 import { latestId } from '@/lib/whatsNew';
 import { CHANGELOG } from '@/data/changelog';
 import type {
@@ -157,11 +157,14 @@ async function runSeed(): Promise<void> {
       equipment: seed.equipment,
       defaultRestSec: seed.defaultRestSec,
       defaultBarWeightKg: seed.defaultBarWeightKg,
+      ...(seed.tracking && { tracking: seed.tracking }),
       isCustom: false,
       createdAt: Date.now(),
     });
   }
   await tx.done;
+
+  await adoptSeedTracking(existing);
 
   await settingsRepo.save({
     ...settings,
@@ -216,6 +219,49 @@ async function dedupeSeededExercises(): Promise<void> {
   }
 
   if (removed) exercisesChanged();
+}
+
+/**
+ * Passe au chrono les exercices DEJA livres que le catalogue note desormais en
+ * duree (le gainage), mais seulement ceux qui n'ont JAMAIS servi.
+ *
+ * Le seed n'ecrase jamais un exercice present, et la regle tient : un gainage
+ * deja note en repetitions (souvent des secondes tapees dans la case reps)
+ * garde son mode, et l'athlete le change sur la fiche s'il le veut. Un gainage
+ * jamais fait, lui, n'a aucun passe a respecter : autant qu'il s'ouvre en
+ * duree, comme chez un nouvel utilisateur. Ajout d'un champ seulement, rien
+ * d'autre n'est reecrit.
+ */
+async function adoptSeedTracking(existing: Exercise[]): Promise<void> {
+  const timedByName = new Map(
+    SEED_EXERCISES.filter((seed) => seed.tracking).map((seed) => [
+      normalizeName(seed.name),
+      seed.tracking,
+    ]),
+  );
+  const candidates = existing.filter(
+    (e) => !e.isCustom && e.tracking === undefined && timedByName.has(normalizeName(e.name)),
+  );
+  if (candidates.length === 0) return;
+
+  const db = await getDb();
+  const used = new Set<string>();
+  for (const workout of await db.getAll('workouts')) {
+    for (const entry of [...workout.entries, ...(workout.plannedEntries ?? [])]) {
+      used.add(entry.exerciseId);
+    }
+  }
+  for (const routine of await db.getAll('routines')) {
+    for (const item of routine.items) used.add(item.exerciseId);
+  }
+  const active = await db.get('activeSession', 'active');
+  for (const entry of active?.workout.entries ?? []) used.add(entry.exerciseId);
+
+  for (const exercise of candidates) {
+    if (used.has(exercise.id)) continue;
+    const tracking = timedByName.get(normalizeName(exercise.name));
+    if (tracking) await db.put('exercises', { ...exercise, tracking });
+  }
 }
 
 function normalizeName(name: string): string {
@@ -288,7 +334,7 @@ export const workoutRepo = {
   async lastEntryFor(exerciseId: string): Promise<{ workout: Workout; entryIndex: number } | null> {
     for (const workout of await this.forExercise(exerciseId)) {
       const entryIndex = workout.entries.findIndex(
-        (e) => e.exerciseId === exerciseId && workingSets(e).length > 0,
+        (e) => e.exerciseId === exerciseId && loggedSets(e).length > 0,
       );
       if (entryIndex >= 0) return { workout, entryIndex };
     }

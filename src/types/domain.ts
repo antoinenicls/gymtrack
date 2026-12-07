@@ -39,6 +39,19 @@ export type Equipment =
  */
 export type SetType = 'normale' | 'echauffement' | 'drop' | 'echec' | 'myo';
 
+/**
+ * Ce qu'on NOTE a chaque serie d'un exercice.
+ *
+ *  - 'reps' : charge et repetitions, le cas general.
+ *  - 'duree' : une duree seule (gainage, chaise, vélo, rameur). Compter des
+ *    « repetitions » pour une planche de 60 secondes obligeait a tricher.
+ *  - 'tapis' : duree, vitesse et inclinaison (marche inclinee, course).
+ *
+ * Porte par l'EXERCICE, et non par la serie : c'est le mouvement qui decide de
+ * la facon dont on le mesure, et chaque seance le reprend sans rien demander.
+ */
+export type TrackingMode = 'reps' | 'duree' | 'tapis';
+
 export interface Exercise {
   id: string;
   name: string;
@@ -50,6 +63,12 @@ export interface Exercise {
   isCustom: boolean;
   /** Barre utilisee par defaut, pour le calculateur de disques. */
   defaultBarWeightKg?: number;
+  /**
+   * Facon de noter ses series. Absent = 'reps', ce que tous les exercices
+   * etaient avant que le choix n'existe : une base d'avant s'ouvre donc sans
+   * migration, et un code plus ancien ignore simplement le champ.
+   */
+  tracking?: TrackingMode;
   notes?: string;
   createdAt: number;
 }
@@ -100,6 +119,18 @@ export interface WorkoutSet {
    * enregistrees gardent la lecture qu'elles avaient.
    */
   dropStart?: boolean;
+  /**
+   * Duree en secondes, pour un exercice chronometre ('duree' ou 'tapis').
+   *
+   * Les trois champs qui suivent sont optionnels et purement additifs : absents
+   * de toutes les series d'avant, et absents des series en charge et
+   * repetitions. Aucune migration, et un code plus ancien les ignore.
+   */
+  durationSec?: number | null;
+  /** Vitesse du tapis en km/h. */
+  speedKmh?: number | null;
+  /** Inclinaison du tapis en pourcentage. */
+  inclinePct?: number | null;
 }
 
 export type PrKind = 'e1rm' | 'charge' | 'volume';
@@ -193,6 +224,12 @@ export interface RoutineSet {
    * enregistrees gardent la lecture qu'elles avaient.
    */
   dropStart?: boolean;
+  /** Duree visee en secondes. Meme logique additive que `WorkoutSet.durationSec`. */
+  targetDurationSec?: number | null;
+  /** Vitesse visee en km/h. */
+  targetSpeedKmh?: number | null;
+  /** Inclinaison visee en pourcentage. */
+  targetInclinePct?: number | null;
 }
 
 export interface RoutineItem {

@@ -24,6 +24,8 @@ import { formatApproxDuration, formatDuration } from '@/lib/metrics';
 import { plannedSetCount, setGroups } from '@/lib/dropset';
 import { isToFailure } from '@/lib/setTypes';
 import { timeAgo } from '@/lib/timeAgo';
+import { targetSummary, trackingOf } from '@/lib/tracking';
+import type { TrackingMode } from '@/types/domain';
 import { Button, EmptyState, Stat, cx } from '@/ui/primitives';
 import { ConfirmDeleteButton } from '@/ui/ConfirmDeleteButton';
 
@@ -184,7 +186,7 @@ export default function RoutineDetailPage() {
                       {exercise?.name ?? 'Exercice supprimé'}
                     </p>
                     <p className="num shrink-0 text-[14px] font-bold text-ink-2">
-                      {plannedSetCount(item.sets)} × {summarizeReps(item.sets)}
+                      {plannedSetCount(item.sets)} × {summarizeTargets(item.sets, trackingOf(exercise))}
                     </p>
                     {exercise && (
                       <ChevronRight size={16} className="shrink-0 self-center text-ink-3" />
@@ -299,6 +301,22 @@ export default function RoutineDetailPage() {
 /** Nombre de descentes, c'est-a-dire de groupes comptant plus d'un palier. */
 function dropCount(sets: Routine['items'][number]['sets']): number {
   return setGroups(sets).filter((group) => group.length > 1).length;
+}
+
+/**
+ * Cible d'un exercice : les reps, ou pour un exercice chronometre la duree
+ * (« 1:00 », « 30:00 · 5,5 km/h · 12 % »). Une seule valeur si toutes les
+ * series se ressemblent ; sinon les reps en fourchette, la premiere duree.
+ */
+function summarizeTargets(sets: Routine['items'][number]['sets'], mode: TrackingMode): string {
+  if (mode === 'reps') return summarizeReps(sets);
+  const labels = sets
+    .filter((s) => s.type !== 'echauffement')
+    .map(targetSummary)
+    .filter((label): label is string => label !== null);
+  if (labels.length === 0) return '?';
+  const first = labels[0] ?? '?';
+  return labels.every((label) => label === first) ? first : `${first}…`;
 }
 
 /** Reps prevues : une valeur si toutes les series sont identiques, sinon une

@@ -29,6 +29,7 @@ import {
   entryBestWeight,
   entryVolume,
   entryWorkingSetCount,
+  loggedSets,
   workingSets,
   workoutVolume,
 } from './metrics';
@@ -387,7 +388,7 @@ export function dormantExercises(
 
   for (const workout of workouts) {
     for (const entry of workout.entries) {
-      if (workingSets(entry).length === 0) continue;
+      if (loggedSets(entry).length === 0) continue;
       const previous = lastSeen.get(entry.exerciseId) ?? 0;
       if (workout.startedAt > previous) lastSeen.set(entry.exerciseId, workout.startedAt);
     }
