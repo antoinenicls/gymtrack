@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-mode-silencieux',
+    title: 'Le son passe le mode silencieux',
+    body: 'Sur iPhone, active « Même en mode silencieux » dans les réglages : la fin du repos sonne même interrupteur silence enclenché. La musique d’une autre app se met alors en pause pendant la séance.',
+  },
+  {
     id: '2026-12-08-theme-sombre',
     title: 'Thème sombre',
     body: 'GymTrack suit maintenant le mode sombre de ton téléphone. Pour forcer le clair ou le sombre : Réglages › Apparence.',

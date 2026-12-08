@@ -26,8 +26,85 @@
 
 import { settingsRepo } from './repositories';
 import { chimeDurationSec, restChimeSample, type ChimeId } from '@/lib/restChime';
+import type { Settings } from '@/types/domain';
 
 let audioContext: AudioContext | null = null;
+
+/* -------------------------------------------------------------------------- */
+/* Bouton silence (iPhone)                                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Par defaut, Safari range le Web Audio dans la categorie « ambiante » d'iOS,
+ * celle que le bouton silence coupe. Pour passer outre, la page doit se
+ * declarer comme un lecteur (« playback »), ce que fait une app de musique.
+ *
+ * Contrepartie imposee par iOS : un lecteur ne se melange pas aux autres, la
+ * musique d'une autre app se met en pause. D'ou un reglage eteint par defaut
+ * (`ignoreSilentSwitch`), applique seulement pendant une seance. Meme technique
+ * que StretchTrack.
+ *
+ * Seulement l'API Audio Session (iOS 16.4+). StretchTrack a en plus un repli
+ * pour les iOS plus anciens, un element <audio> qui joue du silence en boucle :
+ * il n'est volontairement PAS repris ici. C'est exactement ce montage qui avait
+ * rendu GymTrack muet une premiere fois (cf. plus bas), et ces iOS-la ne
+ * concernent presque plus personne.
+ */
+type AudioSessionType =
+  | 'auto'
+  | 'playback'
+  | 'transient'
+  | 'transient-solo'
+  | 'ambient'
+  | 'play-and-record';
+
+/** API Audio Session de Safari. Pas encore dans les types du DOM. */
+function audioSession(): { type: AudioSessionType } | undefined {
+  if (typeof navigator === 'undefined') return undefined;
+  return (navigator as unknown as { audioSession?: { type: AudioSessionType } }).audioSession;
+}
+
+/** Reglage actif, son actif, et seance en cours. */
+let silentWanted = false;
+/** Ecoute d'une sonnerie dans les reglages : elle doit sonner comme en seance. */
+let previewing: number | null = null;
+
+/**
+ * Pose la categorie voulue. Renvoie vrai si elle a change : un contexte deja
+ * lance doit alors etre relance pour qu'iOS l'applique (cf. `wakeAudio`).
+ */
+function applySilentMode(): boolean {
+  const session = audioSession();
+  if (!session) return false;
+  const type: AudioSessionType = silentWanted || previewing !== null ? 'playback' : 'auto';
+  if (session.type === type) return false;
+  try {
+    session.type = type;
+    return true;
+  } catch {
+    // Navigateur qui refuse : on garde le comportement par defaut.
+    return false;
+  }
+}
+
+/**
+ * Faut-il passer outre le bouton silence ? Seulement pendant une seance, son
+ * actif, et si l'athlete l'a choisi. Hors seance, la musique ne doit jamais
+ * se couper parce qu'on a ouvert GymTrack.
+ */
+export function silentBypassWanted(
+  sessionActive: boolean,
+  settings: Pick<Settings, 'soundEnabled' | 'ignoreSilentSwitch'>,
+): boolean {
+  return sessionActive && settings.soundEnabled && settings.ignoreSilentSwitch === true;
+}
+
+/** Branche ou debranche le passage outre le bouton silence. */
+export function setSilentBypass(on: boolean): void {
+  if (silentWanted === on) return;
+  silentWanted = on;
+  applySilentMode();
+}
 
 /**
  * Le contexte audio ne se cree que sur un GESTE de l'athlete.
@@ -49,6 +126,9 @@ function getAudioContext(creerSiBesoin: boolean): AudioContext | null {
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
 
+  // La categorie se pose AVANT de creer le contexte : c'est a sa creation
+  // qu'iOS ouvre la session audio.
+  applySilentMode();
   audioContext = new Ctor();
   return audioContext;
 }
@@ -64,6 +144,15 @@ function getAudioContext(creerSiBesoin: boolean): AudioContext | null {
 async function wakeAudio(creerSiBesoin = false): Promise<AudioContext | null> {
   const ctx = getAudioContext(creerSiBesoin);
   if (!ctx) return null;
+  // Categorie changee sur un contexte deja lance : iOS ne l'applique qu'a la
+  // prochaine ouverture de la session audio. Un arret-relance la provoque.
+  if (applySilentMode() && ctx.state === 'running') {
+    try {
+      await ctx.suspend();
+    } catch {
+      // Rien : la reprise ci-dessous fait de son mieux.
+    }
+  }
   if (ctx.state !== 'running') {
     try {
       await ctx.resume();
@@ -115,6 +204,10 @@ function playChime(ctx: AudioContext, startAt: number, id: ChimeId | undefined):
 
 /**
  * PAS de lecteur audio, jamais. Le son passe par l'horloge audio, un point.
+ *
+ * (Seule exception, choisie par l'athlete : « Même en mode silencieux », plus
+ * haut, qui declare la page comme lecteur pendant la seance. Eteint par
+ * defaut, et ce qui suit reste vrai tant qu'il l'est.)
  *
  * Il a existe ici une piste « silence puis cloche », confiee au lecteur du
  * telephone, pour sonner ecran eteint sur iPhone. Le principe marchait, et il
@@ -274,12 +367,37 @@ export type ChimeOutcome = 'joue' | 'bloque' | 'indisponible';
  *    « je n'entends rien », sans rien pour agir. L'ecran des reglages en fait
  *    une phrase.
  */
-export function previewRestChime(id?: ChimeId): Promise<ChimeOutcome> {
+export function previewRestChime(id?: ChimeId, ignoreSilent = false): Promise<ChimeOutcome> {
+  // Avec `ignoreSilent`, l'ecoute passe le bouton silence le temps de sonner :
+  // on entend dans les reglages ce qu'on entendra en seance.
+  let relance = false;
+  if (ignoreSilent) {
+    if (previewing !== null) window.clearTimeout(previewing);
+    previewing = window.setTimeout(
+      () => {
+        previewing = null;
+        applySilentMode();
+      },
+      (chimeDurationSec(id) + 0.5) * 1000,
+    );
+    relance = applySilentMode();
+  }
+
   // Appelee depuis un appui : c'est le bon moment pour ouvrir le contexte.
   const ctx = getAudioContext(true);
   if (!ctx) return Promise.resolve('indisponible');
 
-  const reprise = ctx.state === 'running' ? Promise.resolve() : ctx.resume().catch(() => undefined);
+  // Categorie changee a l'instant sur un contexte lance : arret-relance pour
+  // qu'iOS l'applique, comme dans `wakeAudio`.
+  const reprise =
+    relance && ctx.state === 'running'
+      ? ctx
+          .suspend()
+          .then(() => ctx.resume())
+          .catch(() => undefined)
+      : ctx.state === 'running'
+        ? Promise.resolve()
+        : ctx.resume().catch(() => undefined);
   playChime(ctx, ctx.currentTime, id);
 
   return reprise.then(() => (ctx.state === 'running' ? 'joue' : 'bloque'));

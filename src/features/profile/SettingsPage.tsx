@@ -27,6 +27,7 @@ import RestPicker from '@/features/workout/RestPicker';
 import { InstallLink } from '@/features/onboarding/IOSInstallPrompt';
 import { WhatsNewLink } from '@/features/onboarding/WhatsNew';
 import { setThemePref, useThemePref } from '@/lib/theme';
+import { isIOS } from '@/lib/platform';
 import {
   notificationPermission,
   previewRestChime,
@@ -190,6 +191,17 @@ export default function SettingsPage() {
               onChange={(v) => patch({ soundEnabled: v })}
             />
 
+            {/* Sur iPhone seulement : ailleurs, le bouton silence n'existe pas,
+                ou ne coupe pas le web. */}
+            {settings.soundEnabled && isIOS && (
+              <Toggle
+                label="Même en mode silencieux"
+                hint="Le son de fin de repos passe même avec l’interrupteur silence de l’iPhone enclenché. Contrepartie imposée par iOS : la musique d’une autre app se met en pause pendant la séance."
+                checked={settings.ignoreSilentSwitch === true}
+                onChange={(v) => patch({ ignoreSilentSwitch: v })}
+              />
+            )}
+
             {/* Le choix de la sonnerie ne s'affiche que si le son est actif :
                 choisir un son qu'on a coupe n'a pas de sens, et la ligne
                 n'aurait servi qu'a encombrer. */}
@@ -212,7 +224,10 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => {
                             patch({ chimeId: chime.id });
-                            void previewRestChime(chime.id).then(setEcoute);
+                            void previewRestChime(
+                              chime.id,
+                              isIOS && settings.ignoreSilentSwitch === true,
+                            ).then(setEcoute);
                           }}
                           aria-pressed={choisie}
                           className={cx(
@@ -260,10 +275,13 @@ export default function SettingsPage() {
                     et aucune des deux ne se devine. */}
                 <div className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-ink-3">
                   <p className="font-semibold text-ink-2">Tu n’entends rien ? Sur iPhone :</p>
-                  <p>
-                    Le petit interrupteur sur la tranche gauche coupe aussi le son des
-                    applications web, même avec le volume à fond.
-                  </p>
+                  {settings.ignoreSilentSwitch !== true && (
+                    <p>
+                      Le petit interrupteur sur la tranche gauche coupe aussi le son des
+                      applications web, même avec le volume à fond. Active « Même en mode
+                      silencieux » pour passer outre.
+                    </p>
+                  )}
                   <p>
                     Le volume ne se règle que <strong className="font-semibold">pendant</strong>{' '}
                     qu’un son joue. Touche une sonnerie, puis monte le volume dans la foulée :

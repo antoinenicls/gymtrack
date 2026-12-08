@@ -629,6 +629,19 @@ export const recordRepo = {
 /* Reglages                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Reglages modifies : meme principe que `subscribeExercises`. Sert a ce qui
+ * vit hors de React et doit suivre un reglage, comme la session audio.
+ */
+const settingsListeners = new Set<() => void>();
+
+export function subscribeSettings(listener: () => void): () => void {
+  settingsListeners.add(listener);
+  return () => {
+    settingsListeners.delete(listener);
+  };
+}
+
 export const settingsRepo = {
   async get(): Promise<Settings> {
     const found = await (await getDb()).get('settings', 'settings');
@@ -639,6 +652,7 @@ export const settingsRepo = {
 
   async save(settings: Settings): Promise<void> {
     await (await getDb()).put('settings', { ...settings, id: 'settings' });
+    for (const listener of [...settingsListeners]) listener();
   },
 
   /**

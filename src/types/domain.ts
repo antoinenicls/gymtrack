@@ -334,6 +334,18 @@ export interface Settings {
   fixedRest?: boolean;
   soundEnabled: boolean;
   /**
+   * Sur iPhone, faire sonner la fin du repos MEME bouton silence enclenche.
+   *
+   * Prix impose par iOS : pour passer le bouton silence, l'app doit se declarer
+   * comme un lecteur, et un lecteur ne se melange pas aux autres. La musique
+   * d'une autre app se met donc en pause pendant la seance. C'est pour ca que
+   * c'est un choix, eteint par defaut, et qu'il ne s'applique que pendant une
+   * seance (cf. `setSilentBypass`).
+   *
+   * Optionnel et absent par defaut : une base d'avant s'ouvre sans migration.
+   */
+  ignoreSilentSwitch?: boolean;
+  /**
    * Sonnerie de fin de repos. Absente = celle par defaut.
    *
    * Optionnelle, et lue par `getChime` qui retombe sur la premiere du

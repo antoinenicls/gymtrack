@@ -11,7 +11,10 @@
  * venaient de la meme ligne, et elle tournait a chaque geste.
  *
  * On s'entraine en musique. La regle est donc : aucune lecture, aucune session
- * media, aucun changement de categorie audio. Le son de fin de repos passe par
+ * media, aucun changement de categorie audio. Seule exception, choisie par
+ * l'athlete et eteinte par defaut : « Même en mode silencieux » (iPhone), qui
+ * passe la session en « playback » pendant une seance. Ce test tourne avec les
+ * reglages par defaut, donc sans elle. Le son de fin de repos passe par
  * l'horloge audio, qui se melange a ce qui joue au lieu de l'arreter.
  *
  * Ce que le test surveille, sur un parcours complet : lancement de l'app, tap
