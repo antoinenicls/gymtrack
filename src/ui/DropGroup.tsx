@@ -49,7 +49,7 @@ export function DropGroup({
         {/* L'echec se lit sur l'encadre et pas seulement sur la ligne : c'est
             une propriete de la descente entiere, pas d'un palier isole. */}
         {toFailure && (
-          <span className="inline-flex items-center gap-1 text-red-600">
+          <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
             {' · '}
             <FAILURE_ICON size={12} strokeWidth={2.6} aria-hidden />à l’échec
           </span>

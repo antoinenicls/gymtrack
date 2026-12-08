@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronLeft, Download, Plus, Upload, Volume2, X } from 'lucide-react';
+import { Check, ChevronLeft, Download, Moon, Plus, Smartphone, Sun, Upload, Volume2, X } from 'lucide-react';
 import type { Exercise, Settings, Workout } from '@/types/domain';
 import type { GymBrand } from '@/types/gym';
 import { GYM_BRANDS, GYM_LABELS } from '@/types/gym';
@@ -26,6 +26,7 @@ import FeedbackLink from '@/features/feedback/FeedbackLink';
 import RestPicker from '@/features/workout/RestPicker';
 import { InstallLink } from '@/features/onboarding/IOSInstallPrompt';
 import { WhatsNewLink } from '@/features/onboarding/WhatsNew';
+import { setThemePref, useThemePref } from '@/lib/theme';
 import {
   notificationPermission,
   previewRestChime,
@@ -134,7 +135,7 @@ export default function SettingsPage() {
 
   return (
     <div className="pb-10">
-      <div className="sticky top-0 z-10 border-b border-line bg-white/95 px-2 py-2 backdrop-blur">
+      <div className="sticky top-0 z-10 border-b border-line bg-canvas/95 px-2 py-2 backdrop-blur">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -218,7 +219,7 @@ export default function SettingsPage() {
                             'pressable pressable-wide flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left',
                             choisie
                               ? 'border-accent bg-accent-soft'
-                              : 'border-line bg-white active:bg-alt',
+                              : 'border-line bg-transparent active:bg-alt',
                           )}
                         >
                           <span
@@ -317,6 +318,13 @@ export default function SettingsPage() {
         </section>
 
         <section>
+          <SectionLabel>Apparence</SectionLabel>
+          <Card className="mt-2">
+            <AppearancePicker />
+          </Card>
+        </section>
+
+        <section>
           <SectionLabel>Ta salle</SectionLabel>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
             Ce que tu coches ici sert au calculateur de disques et aux suggestions de surcharge : on
@@ -391,7 +399,7 @@ export default function SettingsPage() {
             <p
               className={cx(
                 'mt-2 text-[13px] leading-relaxed',
-                message.tone === 'erreur' ? 'text-red-600' : 'text-ink-2',
+                message.tone === 'erreur' ? 'text-red-600 dark:text-red-400' : 'text-ink-2',
               )}
             >
               {message.text}
@@ -579,7 +587,7 @@ function EquipmentPicker({
         <button
           type="button"
           onClick={onAdd}
-          className="pressable flex min-h-[44px] items-center gap-1 rounded-xl border-[1.5px] border-dashed border-black/15 px-3.5 font-display text-[14px] font-bold text-ink-2"
+          className="pressable flex min-h-[44px] items-center gap-1 rounded-xl border-[1.5px] border-dashed border-ink/15 px-3.5 font-display text-[14px] font-bold text-ink-2"
         >
           <Plus size={16} strokeWidth={2.6} />
           Autre
@@ -709,13 +717,13 @@ function RestDefaultPicker({
               onClick={() => onChange({ fixedRest: option.fixed })}
               className={cx(
                 'pressable min-h-[44px] rounded-lg px-2 py-1.5 text-center transition-colors duration-200',
-                selected ? 'bg-white shadow-sm' : 'text-ink-2',
+                selected ? 'bg-raised shadow-sm' : 'text-ink-2',
               )}
             >
               <span
                 className={cx(
                   'block font-display text-[15px] font-extrabold',
-                  selected && 'text-accent',
+                  selected && 'text-accent dark:text-accent-light',
                 )}
               >
                 {option.label}
@@ -734,6 +742,49 @@ function RestDefaultPicker({
         S’applique aux exercices que tu ajoutes à une séance ou à une routine. Les routines déjà
         écrites gardent leurs repos, et tu peux toujours changer celui d’un exercice depuis son
         menu « … ».
+      </p>
+    </div>
+  );
+}
+
+const THEMES = [
+  ['system', 'Auto', Smartphone],
+  ['light', 'Clair', Sun],
+  ['dark', 'Sombre', Moon],
+] as const;
+
+/** Theme de l'app : suit le telephone, ou force le clair / le sombre. */
+function AppearancePicker() {
+  const theme = useThemePref();
+  return (
+    <div className="px-4 py-3">
+      <div role="radiogroup" aria-label="Thème" className="grid grid-cols-3 gap-1 rounded-xl bg-alt p-1">
+        {THEMES.map(([id, label, Icon]) => {
+          const selected = theme === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => setThemePref(id)}
+              className={cx(
+                'pressable flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 font-display text-[14px] font-extrabold transition-colors duration-200',
+                selected ? 'bg-raised text-accent shadow-sm dark:text-accent-light' : 'text-ink-2',
+              )}
+            >
+              <Icon size={16} strokeWidth={2.4} aria-hidden />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[13px] leading-snug text-ink-2">
+        {theme === 'system'
+          ? 'Suit le mode clair ou sombre de ton téléphone.'
+          : theme === 'dark'
+            ? 'Toujours sombre, quel que soit le réglage du téléphone.'
+            : 'Toujours clair, quel que soit le réglage du téléphone.'}
       </p>
     </div>
   );
@@ -766,13 +817,13 @@ function EffortScalePicker({
               onClick={() => onChange(scale.id)}
               className={cx(
                 'pressable min-h-[44px] rounded-lg px-2 py-1.5 text-center transition-colors duration-200',
-                selected ? 'bg-white shadow-sm' : 'text-ink-2',
+                selected ? 'bg-raised shadow-sm' : 'text-ink-2',
               )}
             >
               <span
                 className={cx(
                   'block font-display text-[15px] font-extrabold',
-                  selected && 'text-accent',
+                  selected && 'text-accent dark:text-accent-light',
                 )}
               >
                 {scale.label}

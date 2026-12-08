@@ -398,7 +398,7 @@ export default function RoutineEditorPage() {
                 <article
                   key={item.id}
                   className={cx(
-                    'bg-white',
+                    'bg-canvas',
                     linked ? 'border-t border-line pt-2' : 'pt-4',
                   )}
                 >
@@ -558,7 +558,7 @@ export default function RoutineEditorPage() {
                                 on n'ajoute la mention que si elle vient du
                                 drapeau, sinon on lirait « À l'échec · échec ». */}
                             {set.toFailure && set.type !== 'echec' && (
-                              <p className="break-words text-[11px] font-semibold text-red-600">
+                              <p className="break-words text-[11px] font-semibold text-red-600 dark:text-red-400">
                                 à l’échec
                               </p>
                             )}
@@ -712,7 +712,7 @@ export default function RoutineEditorPage() {
 
       {/* Enregistrement colle en bas : on ne doit jamais avoir a chercher
           comment sauver son travail. */}
-      <div className="shrink-0 border-t border-line bg-white px-4 py-3">
+      <div className="shrink-0 border-t border-line bg-canvas px-4 py-3">
         <Button full className="min-h-[52px] text-[16px]" onClick={() => void save()}>
           Enregistrer la séance
         </Button>
@@ -1013,7 +1013,7 @@ function ColumnHead({ children, className }: { children?: React.ReactNode; class
 
 function TopBar({ onBack, onSave }: { onBack: () => void; onSave?: () => void }) {
   return (
-    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white/95 px-2 py-2 backdrop-blur">
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-canvas/95 px-2 py-2 backdrop-blur">
       <button
         type="button"
         onClick={onBack}

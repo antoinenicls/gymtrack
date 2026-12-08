@@ -121,7 +121,7 @@ export default function ExercisePicker({
           `-top-3`, qui colle l'en-tete contre le bord reel, avec `-mt-3` pour
           qu'il couvre deja la bande avant meme d'etre colle, et `pt-3` qui rend
           l'espace a l'interieur. */}
-      <div className="sticky -top-3 z-10 -mx-4 -mt-3 bg-white px-4 pb-3 pt-3">
+      <div className="sticky -top-3 z-10 -mx-4 -mt-3 bg-surface px-4 pb-3 pt-3">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search
@@ -189,7 +189,7 @@ export default function ExercisePicker({
                       'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-200',
                       isSelected
                         ? 'border-accent bg-accent text-white'
-                        : 'border-line-2 bg-white text-transparent',
+                        : 'border-line-2 bg-transparent text-transparent',
                     )}
                   >
                     <Check size={15} strokeWidth={3} />

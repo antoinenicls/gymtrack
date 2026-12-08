@@ -140,10 +140,10 @@ export function LineChart({
               x2={width - PAD.right}
               y1={geometry.toY(value)}
               y2={geometry.toY(value)}
-              stroke="rgba(0,0,0,.07)"
+              className="stroke-line"
               strokeWidth={1}
             />
-            <text x={2} y={geometry.toY(value) + 3.5} fontSize={9} fill="#B0B0B8">
+            <text x={2} y={geometry.toY(value) + 3.5} fontSize={9} className="fill-ink-3">
               {tick(value)}
               {unit}
             </text>
@@ -182,7 +182,7 @@ export function LineChart({
             cx={geometry.toX(p.x)}
             cy={geometry.toY(p.y)}
             r={i === activeIndex ? 4 : 2.6}
-            fill={i === activeIndex ? '#0A84FF' : '#fff'}
+            className={i === activeIndex ? 'fill-accent' : 'fill-surface'}
             stroke="#0A84FF"
             strokeWidth={1.6}
           />

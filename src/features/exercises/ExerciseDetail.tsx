@@ -293,7 +293,7 @@ export default function ExerciseDetail({
           className={cx(
             'mt-2 w-full resize-none rounded-xl border px-4 py-3 text-[16px] leading-relaxed',
             'focus:bg-accent-soft focus:outline-none',
-            noteDraft.trim() === '' ? 'border-line bg-alt' : 'border-line-2 bg-white',
+            noteDraft.trim() === '' ? 'border-line bg-alt' : 'border-line-2 bg-transparent',
           )}
         />
         <p className="mt-1.5 text-[13px] text-ink-3">
@@ -347,7 +347,7 @@ export default function ExerciseDetail({
               href={`https://www.youtube.com/results?search_query=${encodeURIComponent(guide.videoQuery)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-pill border-[1.5px] border-black/15 px-5 font-display text-[15px] font-bold"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-pill border-[1.5px] border-ink/15 px-5 font-display text-[15px] font-bold"
             >
               <ExternalLink size={16} strokeWidth={2.2} />
               Voir des démonstrations en vidéo

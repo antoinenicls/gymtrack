@@ -176,7 +176,7 @@ export default function RoutineDetailPage() {
                   disabled={!exercise}
                   onClick={() => exercise && setDetailed(exercise)}
                   className={cx(
-                    'block w-full bg-white px-4 py-3 text-left transition-colors active:bg-alt',
+                    'block w-full bg-canvas px-4 py-3 text-left transition-colors active:bg-alt',
                     positionInRun > 0 && 'border-t border-line',
                   )}
                 >
@@ -206,7 +206,7 @@ export default function RoutineDetailPage() {
                       </span>
                     )}
                     {item.sets.some(isToFailure) && (
-                      <span className="font-semibold text-red-600"> · à l’échec</span>
+                      <span className="font-semibold text-red-600 dark:text-red-400"> · à l’échec</span>
                     )}
                   </p>
                   {item.notes && (
@@ -262,7 +262,7 @@ export default function RoutineDetailPage() {
       {/* Bouton de lancement colle en bas : c'est la seule action qu'on vient
           reellement chercher sur cet ecran. */}
       {items.length > 0 && (
-        <div className="shrink-0 border-t border-line bg-white px-4 py-3">
+        <div className="shrink-0 border-t border-line bg-canvas px-4 py-3">
           <Button
             full
             className="min-h-[52px] text-[16px]"
@@ -334,7 +334,7 @@ function summarizeReps(sets: Routine['items'][number]['sets']): string {
 
 function TopBar({ onBack, onEdit }: { onBack: () => void; onEdit?: () => void }) {
   return (
-    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white/95 px-2 py-2 backdrop-blur">
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-canvas/95 px-2 py-2 backdrop-blur">
       <button
         type="button"
         onClick={onBack}

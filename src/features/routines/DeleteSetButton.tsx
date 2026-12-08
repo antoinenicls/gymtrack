@@ -67,7 +67,7 @@ export default function DeleteSetButton({
       className={cx(
         'pressable flex h-9 w-9 items-center justify-center rounded-lg',
         'transition-colors duration-200 disabled:opacity-25',
-        armed ? 'bg-red-50 text-red-600' : 'text-ink-3',
+        armed ? 'bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-400' : 'text-ink-3',
       )}
     >
       <X size={17} strokeWidth={armed ? 3 : 2.4} />

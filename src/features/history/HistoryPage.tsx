@@ -170,7 +170,7 @@ export default function HistoryPage() {
                       'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-200',
                       isSelected
                         ? 'border-accent bg-accent text-white'
-                        : 'border-line-2 bg-white text-transparent',
+                        : 'border-line-2 bg-transparent text-transparent',
                     )}
                   >
                     <Check size={15} strokeWidth={3} />
@@ -239,7 +239,7 @@ export default function HistoryPage() {
           laisseraient croire a un blocage. */}
       {selecting && selected.length > 0 && (
         <div
-          className="fixed inset-x-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur"
+          className="fixed inset-x-0 z-30 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 56px)' }}
         >
           <div className="flex gap-2">

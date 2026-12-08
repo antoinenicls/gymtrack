@@ -125,7 +125,7 @@ export default function PlanSheet({
                       key={routine.id}
                       className={cx(
                         'flex items-center gap-2 rounded-xl border p-2 transition-colors duration-200',
-                        selected ? 'border-accent-border bg-white' : 'border-line bg-alt/60',
+                        selected ? 'border-accent-border bg-surface' : 'border-line bg-alt/60',
                       )}
                     >
                       <button
@@ -137,7 +137,7 @@ export default function PlanSheet({
                         <span
                           className={cx(
                             'flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors duration-200',
-                            selected ? 'bg-accent text-white' : 'border-[1.5px] border-ink-3 bg-white',
+                            selected ? 'bg-accent text-white' : 'border-[1.5px] border-ink-3 bg-transparent',
                           )}
                         >
                           {selected && <Check size={16} strokeWidth={3} />}

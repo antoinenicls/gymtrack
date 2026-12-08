@@ -94,7 +94,7 @@ export default function WorkoutDetailPage() {
       </div>
 
       {workout.notes && (
-        <p className="mx-4 mt-4 rounded-xl border-l-[3px] border-pr bg-pr-soft px-3 py-2.5 text-[14px] leading-snug text-[#92400E]">
+        <p className="mx-4 mt-4 rounded-xl border-l-[3px] border-pr bg-pr-soft px-3 py-2.5 text-[14px] leading-snug text-pr-ink">
           {workout.notes}
         </p>
       )}
@@ -272,7 +272,7 @@ export default function WorkoutDetailPage() {
 function BackBar() {
   const navigate = useNavigate();
   return (
-    <div className="sticky top-0 z-10 border-b border-line bg-white/95 px-2 py-2 backdrop-blur">
+    <div className="sticky top-0 z-10 border-b border-line bg-canvas/95 px-2 py-2 backdrop-blur">
       <button
         type="button"
         onClick={() => navigate(-1)}

@@ -363,7 +363,7 @@ function SessionLauncher({
                 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-200',
                 isSelected
                   ? 'border-accent bg-accent text-white'
-                  : 'border-line-2 bg-white text-transparent',
+                  : 'border-line-2 bg-transparent text-transparent',
               )}
             >
               <Check size={15} strokeWidth={3} />
@@ -530,7 +530,7 @@ function SessionLauncher({
                   key={folder.id}
                   ref={sortable?.ref}
                   style={sortable?.style}
-                  className={cx(ordering && 'rounded-card bg-white', lifted && 'lifted')}
+                  className={cx(ordering && 'rounded-card bg-surface', lifted && 'lifted')}
                 >
                   <div
                     onPointerDown={sortable?.onPointerDown}
@@ -625,7 +625,7 @@ function SessionLauncher({
           laisseraient croire a un blocage. */}
       {selecting && selected.length > 0 && (
         <div
-          className="fixed inset-x-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur"
+          className="fixed inset-x-0 z-30 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 56px)' }}
         >
           {/* Icone AU-DESSUS du libelle, et non a cote.
@@ -908,8 +908,8 @@ function BulkAction({
         'pressable flex min-h-[54px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1',
         'font-display text-[12px] font-bold leading-none',
         tone === 'danger'
-          ? 'bg-red-50 text-red-600 active:bg-red-100'
-          : 'border-[1.5px] border-black/15 bg-white text-ink active:bg-alt',
+          ? 'bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-400 active:bg-red-100 dark:active:bg-red-500/25'
+          : 'border-[1.5px] border-ink/15 bg-surface text-ink active:bg-alt',
       )}
     >
       {icon}
@@ -1243,7 +1243,7 @@ function LiveWorkout({
   return (
     <div className="flex h-full flex-col">
       {/* Barre haute : chrono a gauche, Terminer a droite. */}
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-white/95 px-3 py-2 backdrop-blur">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-canvas/95 px-3 py-2 backdrop-blur">
         {/* Replier. En premiere position, la ou iOS place le retour : c'est le
             geste « je sors d'ici sans rien fermer », et il doit se distinguer
             du « Terminer » vert a l'autre bout de la barre, qui lui clot

@@ -148,7 +148,7 @@ export default function ImportProgramSheet({
             </div>
 
             {program.note && (
-              <div className="rounded-xl border-l-[3px] border-pr bg-pr-soft px-3 py-2.5 text-[14px] leading-snug text-[#92400E]">
+              <div className="rounded-xl border-l-[3px] border-pr bg-pr-soft px-3 py-2.5 text-[14px] leading-snug text-pr-ink">
                 {program.note}
               </div>
             )}

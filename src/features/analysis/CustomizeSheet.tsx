@@ -135,7 +135,7 @@ export default function CustomizeSheet({
                   key={card.id}
                   className={cx(
                     'flex items-center gap-2 rounded-xl border p-2.5 transition-colors duration-200',
-                    isHidden ? 'border-line bg-alt/60' : 'border-line bg-white',
+                    isHidden ? 'border-line bg-alt/60' : 'border-line bg-surface',
                   )}
                 >
                   <button

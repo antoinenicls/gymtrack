@@ -173,7 +173,7 @@ export default function AnalysisPage() {
               onClick={() => patchSettings({ analysisMode: option.value })}
               className={cx(
                 'pressable min-h-[36px] flex-1 rounded-lg text-[13px] font-bold transition-colors',
-                option.value === mode ? 'bg-white text-accent shadow-sm' : 'text-ink-2',
+                option.value === mode ? 'bg-raised text-accent shadow-sm dark:text-accent-light' : 'text-ink-2',
               )}
             >
               {option.label}
@@ -192,7 +192,7 @@ export default function AnalysisPage() {
                 onClick={() => patchSettings({ analysisWeeks: value })}
                 className={cx(
                   'pressable min-h-[36px] flex-1 rounded-lg text-[13px] font-bold transition-colors',
-                  value === weekCount ? 'bg-white text-accent shadow-sm' : 'text-ink-2',
+                  value === weekCount ? 'bg-raised text-accent shadow-sm dark:text-accent-light' : 'text-ink-2',
                 )}
               >
                 {value} sem.

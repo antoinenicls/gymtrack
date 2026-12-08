@@ -101,14 +101,14 @@ export default function SetMenu({
         type="button"
         aria-label="Fermer"
         onClick={onClose}
-        className="absolute inset-0 bg-black/25 animate-fade-in"
+        className="absolute inset-0 bg-black/25 animate-fade-in dark:bg-black/60"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Série ${setNumber}`}
-        className="relative w-full max-w-[320px] overflow-hidden rounded-[20px] bg-white animate-scale-in"
+        className="relative w-full max-w-[320px] overflow-hidden rounded-[20px] bg-surface animate-scale-in"
       >
         <p className="border-b border-line px-4 py-3 text-center font-display text-[15px] font-extrabold">
           Série {setNumber}
@@ -253,7 +253,7 @@ export default function SetMenu({
                 'disabled:text-ink-3 disabled:active:bg-transparent',
                 armed
                   ? 'bg-red-600 text-white active:bg-red-700'
-                  : 'text-red-600 active:bg-red-50',
+                  : 'text-red-600 dark:text-red-400 active:bg-red-50 dark:active:bg-red-500/15',
               )}
             >
               <Trash2 size={17} strokeWidth={2.2} />

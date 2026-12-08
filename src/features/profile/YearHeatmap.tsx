@@ -113,7 +113,7 @@ export default function YearHeatmap({ startedAt }: { startedAt: number[] }) {
                   height={CELL}
                   rx={2.5}
                   className={
-                    day.count > 0 ? 'fill-done' : day.isFuture ? 'fill-alt' : 'fill-[#E5E5EA]'
+                    day.count > 0 ? 'fill-done' : day.isFuture ? 'fill-alt' : 'fill-[#E5E5EA] dark:fill-[#3A3A3C]'
                   }
                 />
                 {day.isToday && (

@@ -87,7 +87,7 @@ export default function ExerciseNote({
           // defiler, et la barre de defilement qui apparaissait au survol
           // laissait croire qu'il restait du texte cache.
           'w-full resize-none overflow-hidden bg-transparent text-[14px] leading-snug',
-          'text-[#92400E] placeholder:text-[#B45309]/60 focus:outline-none',
+          'text-pr-ink placeholder:text-pr-ink/45 focus:outline-none',
         )}
       />
     </div>

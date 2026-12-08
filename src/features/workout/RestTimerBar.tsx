@@ -24,7 +24,7 @@ export default function RestTimerBar() {
   const ending = !paused && remainingSec <= 10;
 
   return (
-    <div className="animate-slide-up border-t border-line bg-white/95 px-3 py-2 backdrop-blur">
+    <div className="animate-slide-up border-t border-line bg-canvas/95 px-3 py-2 backdrop-blur">
       <div className="flex items-center gap-2">
         <button
           type="button"

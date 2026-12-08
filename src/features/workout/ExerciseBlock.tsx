@@ -64,7 +64,7 @@ export default function ExerciseBlock({
   return (
     <article
       className={cx(
-        'bg-white',
+        'bg-canvas',
         // Le filet du superset n'est PAS dessine ici : c'est le conteneur du
         // groupe qui le trace, une seule fois, sinon il se rompt entre chaque
         // bloc et l'ensemble ne se lit plus comme une unite (cf. SessionPage).

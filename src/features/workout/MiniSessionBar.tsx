@@ -50,7 +50,7 @@ export default function MiniSessionBar() {
         setMinimized(false);
         navigate('/seance');
       }}
-      className="pressable pressable-wide animate-slide-up flex w-full items-center gap-3 border-t border-line bg-white/95 px-3 py-2 text-left backdrop-blur"
+      className="pressable pressable-wide animate-slide-up flex w-full items-center gap-3 border-t border-line bg-canvas/95 px-3 py-2 text-left backdrop-blur"
     >
       {/* Chevron VERS LE HAUT : la barre remonte occuper l'ecran. C'est le
           geste inverse de celui qui l'a repliee, avec la meme icone retournee,

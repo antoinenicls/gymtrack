@@ -464,7 +464,7 @@ function ExerciseCard({ context }: { context: AnalysisContext }) {
             onClick={() => setMetric(key)}
             className={cx(
               'pressable min-h-[36px] flex-1 rounded-lg text-[12px] font-bold transition-colors',
-              key === metric ? 'bg-white text-accent shadow-sm' : 'text-ink-2',
+              key === metric ? 'bg-raised text-accent shadow-sm dark:text-accent-light' : 'text-ink-2',
             )}
           >
             {EXERCISE_METRIC_LABELS[key]}

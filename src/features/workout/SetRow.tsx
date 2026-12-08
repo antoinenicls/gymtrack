@@ -97,7 +97,7 @@ export default function SetRow({
       : hasMonthPr
         ? 'bg-month-soft'
         : 'bg-done-soft'
-    : 'bg-white';
+    : 'bg-canvas';
 
   // Lu sur ce que la serie passee CONTIENT : une seance d'avant le passage
   // de l'exercice en duree reste chiffree en repetitions, et se lit ainsi.

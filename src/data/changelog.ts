@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-theme-sombre',
+    title: 'Thème sombre',
+    body: 'GymTrack suit maintenant le mode sombre de ton téléphone. Pour forcer le clair ou le sombre : Réglages › Apparence.',
+  },
+  {
     id: '2026-12-07-duree-tapis',
     title: 'Gainage, cardio et tapis au chrono',
     body: 'Un exercice peut se noter en durée au lieu de répétitions, ou en durée, vitesse et inclinaison pour le tapis. À choisir sur sa fiche, dans « Séries notées en ». Marche inclinée, course sur tapis, vélo et rameur rejoignent le catalogue.',

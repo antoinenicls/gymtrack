@@ -135,7 +135,7 @@ export default function PlateCalculator({
               {grouped.map(({ plateKg, count }) => (
                 <span
                   key={plateKg}
-                  className="num rounded-pill border border-line bg-white px-3 py-1.5 text-[14px] font-bold"
+                  className="num rounded-pill border border-line bg-surface px-3 py-1.5 text-[14px] font-bold"
                 >
                   {count} × {formatWeight(plateKg)} kg
                 </span>

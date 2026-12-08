@@ -101,7 +101,7 @@ export default function App() {
           test de toucher, qui ignorerait une bande transparente au doigt. */}
       <div
         aria-hidden
-        className="fixed inset-x-0 top-0 bg-white"
+        className="fixed inset-x-0 top-0 bg-canvas"
         style={{ height: TOP_EDGE }}
       />
       <main ref={setMainEl} className="scroll-area flex-1">
@@ -152,7 +152,7 @@ export default function App() {
       <WhatsNew />
 
       <nav
-        className="relative z-30 shrink-0 border-t border-line bg-white/95 backdrop-blur"
+        className="relative z-30 shrink-0 border-t border-line bg-canvas/95 backdrop-blur"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <ul className="flex">
@@ -181,7 +181,7 @@ export default function App() {
                   {/* Pastille de seance en cours : l'athlete doit voir d'un
                       coup d'oeil qu'il a un entrainement ouvert. */}
                   {to === '/seance' && hasActiveWorkout && (
-                    <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-done ring-2 ring-white" />
+                    <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-done ring-2 ring-canvas" />
                   )}
                 </span>
                 <span className="text-[10px] font-semibold tracking-tight">{label}</span>

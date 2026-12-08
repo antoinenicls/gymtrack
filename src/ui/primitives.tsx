@@ -34,7 +34,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const BUTTON_STYLES: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-white active:bg-accent-dark',
-  secondary: 'border-[1.5px] border-black/15 bg-white text-ink active:bg-alt',
+  secondary: 'border-[1.5px] border-ink/15 bg-surface text-ink active:bg-alt',
   ghost: 'bg-transparent text-ink-2 active:bg-alt',
   // Action secondaire mais bien vivante. Une VARIANTE et non un `text-accent`
   // ajoute a `ghost` : entre deux utilitaires de couleur, c'est l'ordre dans
@@ -44,7 +44,7 @@ const BUTTON_STYLES: Record<ButtonVariant, string> = {
   // Boutons pleine largeur teintes de la capture Strong : fond doux, texte
   // colore, aucune bordure.
   tinted: 'bg-accent-soft text-accent active:bg-accent-border',
-  danger: 'bg-red-50 text-red-600 active:bg-red-100',
+  danger: 'bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-400 active:bg-red-100 dark:active:bg-red-500/25',
   // Le meme, arme : rouge plein, pour un bouton qui attend son second tap
   // (voir ConfirmDeleteButton).
   dangerStrong: 'bg-red-600 text-white active:bg-red-700',
@@ -330,7 +330,7 @@ export function Sheet({
         aria-label="Fermer"
         onClick={onClose}
         className={cx(
-          'absolute inset-0 bg-black/25',
+          'absolute inset-0 bg-black/25 dark:bg-black/60',
           closing ? 'animate-fade-out' : 'animate-fade-in',
         )}
       />
@@ -349,11 +349,11 @@ export function Sheet({
           ecraserait sinon. */}
       <div
         ref={panelRef}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[24px] bg-white"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[24px] bg-surface"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {/* Poignee : la feuille se ferme en glissant vers le bas. */}
-        <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-black/15" />
+        <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-ink/15" />
         <div className="flex items-center justify-between border-b border-line px-4 pb-3 pt-1">
           <h2 className="font-display text-[17px] font-extrabold tracking-[-0.03em]">{title}</h2>
           <Button variant="ghost" onClick={onClose} className="px-3">
@@ -382,9 +382,9 @@ export function Banner({
   children: ReactNode;
 }) {
   const tones = {
-    accent: 'border-accent-border bg-accent-soft text-accent-deep',
-    pr: 'border-pr-border bg-pr-soft text-[#92400E]',
-    done: 'border-done-border bg-done-soft text-[#065F46]',
+    accent: 'border-accent-border bg-accent-soft text-accent-deep dark:text-accent-light',
+    pr: 'border-pr-border bg-pr-soft text-pr-ink',
+    done: 'border-done-border bg-done-soft text-done-ink',
   };
   return (
     <div className={cx('rounded-xl border px-3 py-2.5 text-[13px] leading-snug', tones[tone])}>

@@ -60,7 +60,7 @@ export function FailureMark({ className, iconSize = 10 }: { className?: string; 
     <span
       aria-hidden
       className={cx(
-        'pointer-events-none flex items-center justify-center rounded-full bg-red-600 text-white ring-2 ring-white',
+        'pointer-events-none flex items-center justify-center rounded-full bg-red-600 text-white ring-2 ring-canvas',
         className,
       )}
     >

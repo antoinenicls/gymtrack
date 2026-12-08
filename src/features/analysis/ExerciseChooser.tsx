@@ -86,7 +86,7 @@ export default function ExerciseChooser({
         {/* Meme construction que le selecteur de la seance : voir le commentaire
             detaille dans ExercisePicker pour le pourquoi du z-10 et des marges
             negatives, qui evitent que les lignes defilent par-dessus. */}
-        <div className="sticky -top-3 z-10 -mx-4 -mt-3 bg-white px-4 pb-3 pt-3">
+        <div className="sticky -top-3 z-10 -mx-4 -mt-3 bg-surface px-4 pb-3 pt-3">
           <div className="relative">
             <Search
               size={18}

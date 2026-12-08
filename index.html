@@ -13,6 +13,24 @@
     />
 
     <meta name="theme-color" content="#ffffff" />
+
+    <!-- Theme sombre pose AVANT le premier affichage, sinon l'ecran flashe en
+         blanc a l'ouverture. Meme logique que src/lib/theme.ts, qui prend le
+         relais ensuite (meme cle : « gymtrack-theme »). -->
+    <script>
+      (function () {
+        var pref = 'system';
+        try {
+          var t = localStorage.getItem('gymtrack-theme');
+          if (t === 'light' || t === 'dark') pref = t;
+        } catch (e) {}
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.classList.add('dark');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
+        }
+      })();
+    </script>
     <meta name="description" content="Journal d'entrainement pilote a la data." />
 
     <!-- PWA iOS : plein ecran depuis l'ecran d'accueil, sans barre Safari. -->

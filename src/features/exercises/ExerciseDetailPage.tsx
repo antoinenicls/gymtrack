@@ -38,7 +38,7 @@ export default function ExerciseDetailPage() {
 
 function BackBar({ onBack }: { onBack: () => void }) {
   return (
-    <div className="sticky top-0 z-10 border-b border-line bg-white/95 px-2 py-2 backdrop-blur">
+    <div className="sticky top-0 z-10 border-b border-line bg-canvas/95 px-2 py-2 backdrop-blur">
       <button
         type="button"
         onClick={onBack}

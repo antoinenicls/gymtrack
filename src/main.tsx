@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import App from './App';
 import { primeAudio } from './services/feedback';
+import { initTheme } from './lib/theme';
 import './styles/index.css';
 
 /**
@@ -20,6 +21,7 @@ window.addEventListener('resize', syncViewportHeight);
 window.addEventListener('orientationchange', syncViewportHeight);
 
 primeAudio();
+initTheme();
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

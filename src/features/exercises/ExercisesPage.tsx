@@ -72,7 +72,7 @@ export default function ExercisesPage() {
           longue, et chercher un mouvement ne doit jamais obliger a remonter. */}
       <div
         ref={setSearchBar}
-        className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-white/95 px-4 py-2 backdrop-blur"
+        className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur"
       >
         <div className="relative flex-1">
           <Search
@@ -121,7 +121,7 @@ export default function ExercisesPage() {
                   restait lisible en travers du titre. Verifie a l'ecran. */}
               <h2
                 style={{ top: searchBarHeight }}
-                className="sticky z-[5] border-b border-line bg-white px-4 py-2 font-display text-[13px] font-bold uppercase tracking-[2px] text-ink-3"
+                className="sticky z-[5] border-b border-line bg-canvas px-4 py-2 font-display text-[13px] font-bold uppercase tracking-[2px] text-ink-3"
               >
                 {MUSCLE_GROUP_LABELS[group]}
               </h2>
@@ -138,7 +138,7 @@ export default function ExercisesPage() {
                     <li key={exercise.id}>
                       <Link
                         to={`/exercices/${exercise.id}`}
-                        className="pressable pressable-wide flex min-h-[56px] items-center gap-3 bg-white px-4 py-2.5"
+                        className="pressable pressable-wide flex min-h-[56px] items-center gap-3 bg-canvas px-4 py-2.5"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[16px] font-semibold">

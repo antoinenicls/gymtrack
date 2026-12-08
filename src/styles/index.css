@@ -8,6 +8,62 @@
     /* Hauteur reelle du viewport, recalculee en JS : sur mobile, 100vh compte
        la barre d'URL retractile et deborde. */
     --vh: 100dvh;
+
+    /* Couleurs du theme clair, en « r g b » (voir tailwind.config.js). */
+    --canvas: 255 255 255;
+    --surface: 255 255 255;
+    --raised: 255 255 255;
+    --alt: 245 245 247;
+    --ink: 29 29 31;
+    --ink-2: 110 110 115;
+    --ink-3: 176 176 184;
+    --line: rgba(0, 0, 0, 0.07);
+    --line-2: rgba(0, 0, 0, 0.08);
+    --accent-soft: 240 247 255;
+    --accent-border: 204 228 255;
+    --done-soft: 236 253 245;
+    --done-border: 167 243 208;
+    --pr-soft: 255 251 235;
+    --pr-border: 253 230 138;
+    --pr-ink: 146 64 14;
+    --done-ink: 6 95 70;
+    --month-soft: 245 243 255;
+    --month-border: 221 214 254;
+    --flame-off-1: #d4d4d8;
+    --flame-off-2: #e4e4e7;
+    --flame-off-3: #f4f4f5;
+    --flame-off-4: #fafafa;
+    color-scheme: light;
+  }
+
+  /* Theme sombre, facon iOS : ecran noir, cartes gris tres fonce, texte
+     presque blanc. Les couleurs vives (bleu, vert, ambre) ne changent pas ;
+     leurs fonds doux deviennent des teintes sombres. */
+  :root.dark {
+    --canvas: 0 0 0;
+    --surface: 28 28 30;
+    --raised: 58 58 60;
+    --alt: 44 44 46;
+    --ink: 245 245 247;
+    --ink-2: 152 152 159;
+    --ink-3: 108 108 112;
+    --line: rgba(255, 255, 255, 0.1);
+    --line-2: rgba(255, 255, 255, 0.14);
+    --accent-soft: 13 37 66;
+    --accent-border: 24 64 112;
+    --done-soft: 8 44 32;
+    --done-border: 16 92 64;
+    --pr-soft: 46 34 10;
+    --pr-border: 100 72 14;
+    --pr-ink: 252 211 77;
+    --done-ink: 110 231 183;
+    --month-soft: 34 26 58;
+    --month-border: 68 52 120;
+    --flame-off-1: #3f3f46;
+    --flame-off-2: #52525b;
+    --flame-off-3: #27272a;
+    --flame-off-4: #3f3f46;
+    color-scheme: dark;
   }
 
   html,
@@ -24,7 +80,7 @@
   }
 
   body {
-    @apply bg-white font-sans text-ink antialiased;
+    @apply bg-canvas font-sans text-ink antialiased;
     overscroll-behavior: contain;
     /* Pas de selection accidentelle en enchainant les taps entre deux series. */
     -webkit-user-select: none;
@@ -72,7 +128,7 @@
 
 @layer components {
   .card {
-    @apply rounded-card border border-line bg-white;
+    @apply rounded-card border border-line bg-surface;
   }
 
   .section-label {
@@ -92,7 +148,7 @@
   }
 
   .btn-secondary {
-    @apply rounded-pill border-[1.5px] border-black/15 bg-white px-5
+    @apply rounded-pill border-[1.5px] border-ink/15 bg-surface px-5
            font-display font-bold text-ink transition-colors duration-200 active:bg-alt;
   }
 

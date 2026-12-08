@@ -1,26 +1,49 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // Theme sombre : classe `dark` sur <html>, posee par `lib/theme.ts`.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Tokens de la marque, communs aux apps et au site.
-        ink: { DEFAULT: '#1D1D1F', 2: '#6E6E73', 3: '#B0B0B8' },
-        line: { DEFAULT: 'rgba(0,0,0,.07)', 2: 'rgba(0,0,0,.08)' },
-        alt: '#F5F5F7',
+        // Tokens de la marque, communs aux apps et au site. Chaque couleur qui
+        // change avec le theme lit une variable CSS (voir `styles/index.css`) :
+        // les classes restent les memes, seul `html.dark` change les valeurs.
+        // Format « r g b » pour garder les modificateurs d'opacite (`bg-ink/10`).
+        ink: { DEFAULT: 'rgb(var(--ink) / <alpha-value>)', 2: 'rgb(var(--ink-2) / <alpha-value>)', 3: 'rgb(var(--ink-3) / <alpha-value>)' },
+        line: { DEFAULT: 'var(--line)', 2: 'var(--line-2)' },
+        // Fond de l'ecran, et des cartes / feuilles posees dessus. Les deux
+        // sont blancs en clair ; en sombre, la carte se detache du noir.
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        // Element en relief sur `alt` (segment choisi d'un selecteur).
+        raised: 'rgb(var(--raised) / <alpha-value>)',
+        alt: 'rgb(var(--alt) / <alpha-value>)',
         accent: {
           DEFAULT: '#0A84FF',
           dark: '#0069D9',
           deep: '#0060DF',
           light: '#4DA3FF',
-          soft: '#F0F7FF',
-          border: '#CCE4FF',
+          soft: 'rgb(var(--accent-soft) / <alpha-value>)',
+          border: 'rgb(var(--accent-border) / <alpha-value>)',
         },
         // Propres a GymTrack : etat valide et record personnel.
-        done: { DEFAULT: '#10B981', soft: '#ECFDF5', border: '#A7F3D0' },
-        pr: { DEFAULT: '#F59E0B', soft: '#FFFBEB', border: '#FDE68A' },
+        done: {
+          DEFAULT: '#10B981',
+          soft: 'rgb(var(--done-soft) / <alpha-value>)',
+          border: 'rgb(var(--done-border) / <alpha-value>)',
+          // Texte d'un badge valide, lisible sur `done-soft`.
+          ink: 'rgb(var(--done-ink) / <alpha-value>)',
+        },
+        pr: {
+          DEFAULT: '#F59E0B',
+          soft: 'rgb(var(--pr-soft) / <alpha-value>)',
+          border: 'rgb(var(--pr-border) / <alpha-value>)',
+          // Texte d'une note ou d'un badge record, lisible sur `pr-soft`.
+          ink: 'rgb(var(--pr-ink) / <alpha-value>)',
+        },
         // Record du mois : progres reel, mais pas le record absolu.
-        month: { DEFAULT: '#8B5CF6', soft: '#F5F3FF', border: '#DDD6FE' },
+        month: { DEFAULT: '#8B5CF6', soft: 'rgb(var(--month-soft) / <alpha-value>)', border: 'rgb(var(--month-border) / <alpha-value>)' },
       },
       fontFamily: {
         display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
