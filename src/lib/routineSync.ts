@@ -85,6 +85,12 @@ export interface RoutineDiff {
   changes: string[];
   /** La routine telle qu'elle serait apres report. */
   updated: Routine;
+  /**
+   * Vrai si le report toucherait la STRUCTURE de la routine : exercice ajoute,
+   * retire ou deplace, nombre de series ou d'echauffements different. C'est
+   * le cas ou « charges seulement » a un sens comme choix distinct.
+   */
+  structural: boolean;
 }
 
 /**
@@ -211,9 +217,113 @@ export function diffRoutineFromWorkout(
   });
   if (timedChanged) changes.push('Les durées et réglages de tapis seraient mis à jour');
 
+  const structural =
+    routine.items.length !== items.length ||
+    routine.items.some((item, index) => {
+      const next = items[index];
+      return (
+        next === undefined ||
+        next.exerciseId !== item.exerciseId ||
+        next.sets.length !== item.sets.length ||
+        next.sets.some((set, i) => isWarmup(set) !== isWarmup(item.sets[i]))
+      );
+    });
+
   return {
     changed: changes.length > 0,
     changes,
+    updated: { ...routine, items },
+    structural,
+  };
+}
+
+function isWarmup(set: { type: string } | undefined): boolean {
+  return set?.type === 'echauffement';
+}
+
+export interface LoadsUpdate {
+  /** Faux si aucune cible ne bougerait : inutile de proposer. */
+  changed: boolean;
+  /** Ids des exercices dont au moins une cible change, dans l'ordre de la routine. */
+  exerciseIds: string[];
+  /** La routine avec ses nouvelles cibles, structure intacte. */
+  updated: Routine;
+}
+
+/**
+ * Report des CHIFFRES seulement : charges, repetitions, duree et reglages de
+ * tapis, sans toucher a la structure de la routine.
+ *
+ * Cas d'usage : la machine prevue etait prise, l'athlete a fait un exercice
+ * voisin a la place. Ses charges du jour sur les AUTRES exercices doivent
+ * devenir les nouvelles cibles, mais le remplacement ne doit pas s'installer
+ * dans la routine, ni l'exercice saute en disparaitre.
+ *
+ * Donc :
+ * - la liste des exercices, leur ordre, le nombre et le type des series, les
+ *   repos et les notes restent ceux de la routine ;
+ * - un exercice de la routine non fait garde ses cibles ;
+ * - un exercice fait hors routine n'y entre pas ;
+ * - le RPE vise reste la consigne d'origine, comme dans le report complet.
+ *
+ * Appariement des series PAR CATEGORIE : echauffements avec echauffements,
+ * series de travail avec series de travail, rang par rang. Au rang brut, un
+ * echauffement saute ce jour-la decalait tout, et la charge de travail
+ * atterrissait sur l'echauffement de la routine. Les series en trop sont
+ * ignorees, celles qui manquent gardent leur cible.
+ *
+ * Un meme exercice present deux fois s'apparie par occurrence : la 2e fois
+ * dans la routine avec la 2e fois dans la seance.
+ */
+export function loadsOnlyFromWorkout(routine: Routine, workout: Workout): LoadsUpdate {
+  const performed = workout.entries.filter((entry) => performedSets(entry).length > 0);
+  const seen = new Map<string, number>();
+  const exerciseIds: string[] = [];
+
+  const items = routine.items.map((item) => {
+    const occurrence = seen.get(item.exerciseId) ?? 0;
+    seen.set(item.exerciseId, occurrence + 1);
+    const entry = performed.filter((e) => e.exerciseId === item.exerciseId)[occurrence];
+    if (!entry) return item;
+
+    const done = performedSets(entry);
+    const doneWarmups = done.filter((s) => isWarmup(s));
+    const doneWork = done.filter((s) => !isWarmup(s));
+    let warmupRank = 0;
+    let workRank = 0;
+    let itemChanged = false;
+
+    const sets = item.sets.map((target) => {
+      const set = isWarmup(target) ? doneWarmups[warmupRank++] : doneWork[workRank++];
+      if (!set) return target;
+      const { targetDurationSec: _d, targetSpeedKmh: _s, targetInclinePct: _i, ...rest } = target;
+      const next: RoutineSet = {
+        ...rest,
+        targetWeightKg: set.weightKg,
+        targetReps: set.reps,
+        ...timedTargetsFromSet(set),
+      };
+      if (
+        next.targetWeightKg !== target.targetWeightKg ||
+        next.targetReps !== target.targetReps ||
+        (next.targetDurationSec ?? null) !== (target.targetDurationSec ?? null) ||
+        (next.targetSpeedKmh ?? null) !== (target.targetSpeedKmh ?? null) ||
+        (next.targetInclinePct ?? null) !== (target.targetInclinePct ?? null)
+      ) {
+        itemChanged = true;
+        return next;
+      }
+      return target;
+    });
+
+    if (!itemChanged) return item;
+    if (!exerciseIds.includes(item.exerciseId)) exerciseIds.push(item.exerciseId);
+    return { ...item, sets };
+  });
+
+  return {
+    changed: exerciseIds.length > 0,
+    exerciseIds,
     updated: { ...routine, items },
   };
 }

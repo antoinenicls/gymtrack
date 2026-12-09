@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildRoutineFromWorkout, canBuildRoutine, diffRoutineFromWorkout } from './routineSync';
+import {
+  buildRoutineFromWorkout,
+  canBuildRoutine,
+  diffRoutineFromWorkout,
+  loadsOnlyFromWorkout,
+} from './routineSync';
 import { makeEntry, makeSet, makeWorkout } from './testFactories';
 import type { Routine } from '@/types/domain';
 
@@ -317,5 +322,224 @@ describe('canBuildRoutine', () => {
         makeWorkout({ entries: [makeEntry({ id: 'e1', sets: [makeSet({ weightKg: 60, reps: 5 })] })] }),
       ),
     ).toBe(true);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Charges seulement                                                            */
+/* -------------------------------------------------------------------------- */
+
+describe('loadsOnlyFromWorkout', () => {
+  /** Push A a deux exercices : developpe couche puis rowing. */
+  const deuxExos = (): Routine =>
+    routine({
+      items: [
+        ...routine().items,
+        {
+          id: 'i2',
+          exerciseId: 'ex-2',
+          sets: [{ id: 'i2s0', type: 'normale', targetWeightKg: 60, targetReps: 10, targetRpe: null }],
+          restSec: 120,
+          supersetGroup: null,
+          notes: 'Dos plat',
+          order: 1,
+        },
+      ],
+    });
+
+  it('exercice remplacé : charges reportées, exercices de la routine intacts', () => {
+    // Le rowing etait pris, tirage poitrine (ex-3) a la place.
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({
+          exerciseId: 'ex-1',
+          sets: [makeSet({ weightKg: 105, reps: 8 }), makeSet({ weightKg: 105, reps: 6 })],
+        }),
+        makeEntry({ exerciseId: 'ex-3', sets: [makeSet({ weightKg: 50, reps: 12 })] }),
+      ],
+    });
+
+    const result = loadsOnlyFromWorkout(deuxExos(), workout);
+    expect(result.changed).toBe(true);
+    expect(result.exerciseIds).toEqual(['ex-1']);
+    expect(result.updated.items.map((i) => i.exerciseId)).toEqual(['ex-1', 'ex-2']);
+    expect(result.updated.items[0]?.sets.map((s) => [s.targetWeightKg, s.targetReps])).toEqual([
+      [105, 8],
+      [105, 6],
+    ]);
+    // L'exercice saute garde ses cibles, et sa note.
+    expect(result.updated.items[1]).toEqual(deuxExos().items[1]);
+
+    // Le report complet, lui, aurait remplace le rowing : c'est la difference.
+    const diff = diffRoutineFromWorkout(deuxExos(), workout, nameOf);
+    expect(diff.structural).toBe(true);
+    expect(diff.updated.items.map((i) => i.exerciseId)).toEqual(['ex-1', 'ex-3']);
+  });
+
+  it('garde le nombre de séries de la routine', () => {
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({
+          exerciseId: 'ex-1',
+          sets: [
+            makeSet({ weightKg: 102.5, reps: 8 }),
+            makeSet({ weightKg: 102.5, reps: 8 }),
+            makeSet({ weightKg: 102.5, reps: 8 }),
+          ],
+        }),
+      ],
+    });
+    const result = loadsOnlyFromWorkout(routine(), workout);
+    expect(result.updated.items[0]?.sets).toHaveLength(2);
+    expect(result.updated.items[0]?.sets.every((s) => s.targetWeightKg === 102.5)).toBe(true);
+
+    // Une serie de moins : celle qui manque garde sa cible.
+    const moins = makeWorkout({
+      entries: [makeEntry({ exerciseId: 'ex-1', sets: [makeSet({ weightKg: 110, reps: 5 })] })],
+    });
+    const r2 = loadsOnlyFromWorkout(routine(), moins);
+    expect(r2.updated.items[0]?.sets.map((s) => s.targetWeightKg)).toEqual([110, 100]);
+  });
+
+  it('apparie échauffements et séries de travail séparément', () => {
+    // La routine prevoit un echauffement, l'athlete l'a saute ce jour-la : la
+    // charge de travail ne doit pas atterrir sur l'echauffement.
+    const avecChauffe = routine({
+      items: [
+        {
+          ...routine().items[0]!,
+          sets: [
+            { id: 'w', type: 'echauffement', targetWeightKg: 50, targetReps: 10, targetRpe: null },
+            ...routine().items[0]!.sets,
+          ],
+        },
+      ],
+    });
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({
+          exerciseId: 'ex-1',
+          sets: [makeSet({ weightKg: 105, reps: 8 }), makeSet({ weightKg: 105, reps: 8 })],
+        }),
+      ],
+    });
+
+    const sets = loadsOnlyFromWorkout(avecChauffe, workout).updated.items[0]?.sets;
+    expect(sets?.map((s) => [s.type, s.targetWeightKg])).toEqual([
+      ['echauffement', 50],
+      ['normale', 105],
+      ['normale', 105],
+    ]);
+  });
+
+  it('conserve le RPE visé, le type et les identifiants des séries', () => {
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({
+          exerciseId: 'ex-1',
+          sets: [makeSet({ weightKg: 105, reps: 8, rpe: 10 }), makeSet({ weightKg: 105, reps: 8, rpe: 10 })],
+        }),
+      ],
+    });
+    const sets = loadsOnlyFromWorkout(routine(), workout).updated.items[0]?.sets;
+    expect(sets?.map((s) => [s.id, s.type, s.targetRpe])).toEqual([
+      ['i1s0', 'normale', 8],
+      ['i1s1', 'normale', 8],
+    ]);
+  });
+
+  it('reporte durée, vitesse et inclinaison du tapis', () => {
+    const tapis = routine({
+      items: [
+        {
+          ...routine().items[0]!,
+          sets: [
+            {
+              id: 't',
+              type: 'normale',
+              targetWeightKg: null,
+              targetReps: null,
+              targetRpe: null,
+              targetDurationSec: 1200,
+              targetSpeedKmh: 5,
+              targetInclinePct: 10,
+            },
+          ],
+        },
+      ],
+    });
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({
+          exerciseId: 'ex-1',
+          sets: [
+            makeSet({ weightKg: null, reps: null, durationSec: 1500, speedKmh: 5.5, inclinePct: 12 }),
+          ],
+        }),
+      ],
+    });
+    const set = loadsOnlyFromWorkout(tapis, workout).updated.items[0]?.sets[0];
+    expect(set).toMatchObject({ targetDurationSec: 1500, targetSpeedKmh: 5.5, targetInclinePct: 12 });
+  });
+
+  it('ne propose rien quand les chiffres sont déjà ceux de la routine', () => {
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({ exerciseId: 'ex-1', sets: [makeSet(), makeSet()] }),
+        makeEntry({ exerciseId: 'ex-3', sets: [makeSet({ weightKg: 40 })] }),
+      ],
+    });
+    expect(loadsOnlyFromWorkout(routine(), workout).changed).toBe(false);
+  });
+
+  it('apparie un exercice présent deux fois par occurrence', () => {
+    const deuxFois = routine({
+      items: [
+        routine().items[0]!,
+        { ...routine().items[0]!, id: 'i1bis', order: 1 },
+      ],
+    });
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({ exerciseId: 'ex-1', sets: [makeSet(), makeSet()] }),
+        makeEntry({ exerciseId: 'ex-1', sets: [makeSet({ weightKg: 80 }), makeSet({ weightKg: 80 })] }),
+      ],
+    });
+    const items = loadsOnlyFromWorkout(deuxFois, workout).updated.items;
+    expect(items[0]?.sets.map((s) => s.targetWeightKg)).toEqual([100, 100]);
+    expect(items[1]?.sets.map((s) => s.targetWeightKg)).toEqual([80, 80]);
+  });
+
+  it('ne mute pas la routine reçue', () => {
+    const original = deuxExos();
+    const workout = makeWorkout({
+      entries: [makeEntry({ exerciseId: 'ex-1', sets: [makeSet({ weightKg: 200, reps: 3 })] })],
+    });
+    loadsOnlyFromWorkout(original, workout);
+    expect(original).toEqual(deuxExos());
+  });
+});
+
+describe('diffRoutineFromWorkout › structural', () => {
+  it('faux quand seules les charges changent', () => {
+    const workout = makeWorkout({
+      entries: [
+        makeEntry({
+          exerciseId: 'ex-1',
+          restSec: 180,
+          sets: [makeSet({ weightKg: 105 }), makeSet({ weightKg: 105 })],
+        }),
+      ],
+    });
+    const diff = diffRoutineFromWorkout(routine(), workout, nameOf);
+    expect(diff.changed).toBe(true);
+    expect(diff.structural).toBe(false);
+  });
+
+  it('vrai quand le nombre de séries change', () => {
+    const workout = makeWorkout({
+      entries: [makeEntry({ exerciseId: 'ex-1', sets: [makeSet(), makeSet(), makeSet()] })],
+    });
+    expect(diffRoutineFromWorkout(routine(), workout, nameOf).structural).toBe(true);
   });
 });

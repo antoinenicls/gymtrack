@@ -1,7 +1,7 @@
 /** Recapitulatif de fin de seance. */
 
 import { useEffect, useState } from 'react';
-import { Play, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Play, Plus, RefreshCw, Trash2, Weight } from 'lucide-react';
 import type { Exercise, Workout } from '@/types/domain';
 import { exerciseRepo, newId, routineRepo, workoutRepo } from '@/services/repositories';
 import { summarizeWorkout } from '@/lib/exports';
@@ -10,6 +10,8 @@ import {
   buildRoutineFromWorkout,
   canBuildRoutine,
   diffRoutineFromWorkout,
+  loadsOnlyFromWorkout,
+  type LoadsUpdate,
   type RoutineDiff,
 } from '@/lib/routineSync';
 import { formatDuration, formatVolume, workoutAverageRpe, workoutVolume } from '@/lib/metrics';
@@ -30,7 +32,10 @@ export default function FinishSummary({
    *  d'une routine. */
   const [diff, setDiff] = useState<RoutineDiff | null>(null);
   const effortScale = useEffortScale();
-  const [synced, setSynced] = useState(false);
+  /** Report des seules charges, propose quand la structure a bouge aussi. */
+  const [loads, setLoads] = useState<LoadsUpdate | null>(null);
+  /** Ce qui a ete reporte : tout, ou seulement les charges. */
+  const [synced, setSynced] = useState<'all' | 'loads' | null>(null);
   /** Seance improvisee qu'on peut encore proposer d'enregistrer. */
   const [saveable, setSaveable] = useState(
     workout.routineId === null && canBuildRoutine(workout),
@@ -86,6 +91,10 @@ export default function FinishSummary({
         if (routine) {
           const computed = diffRoutineFromWorkout(routine, workout, (id) => map.get(id)?.name);
           setDiff(computed.changed ? computed : null);
+          // Sans changement de structure, le report complet ne fait deja que
+          // mettre les chiffres a jour : un second bouton dirait la meme chose.
+          const loadsOnly = loadsOnlyFromWorkout(routine, workout);
+          setLoads(computed.changed && computed.structural && loadsOnly.changed ? loadsOnly : null);
         }
       }
     })();
@@ -179,9 +188,15 @@ export default function FinishSummary({
         {diff && (
           <div>
             <p className="section-label mb-2">Ta séance enregistrée a bougé</p>
-            {synced ? (
+            {synced === 'all' ? (
               <Banner tone="done">
                 Séance enregistrée mise à jour. La prochaine partira de ce que tu viens de faire.
+              </Banner>
+            ) : synced === 'loads' && loads ? (
+              <Banner tone="done">
+                Charges mises à jour pour{' '}
+                {loads.exerciseIds.map((id) => exercises.get(id)?.name ?? 'un exercice').join(', ')}.
+                Les exercices de « {workout.name} » n’ont pas changé.
               </Banner>
             ) : (
               <>
@@ -202,12 +217,33 @@ export default function FinishSummary({
                     full
                     variant="secondary"
                     onClick={() => {
-                      void routineRepo.save(diff.updated).then(() => setSynced(true));
+                      void routineRepo.save(diff.updated).then(() => setSynced('all'));
                     }}
                   >
                     <RefreshCw size={16} strokeWidth={2.2} />
                     Mettre à jour la séance
                   </Button>
+                  {/* Exercice remplace au pied leve, machine prise : on garde
+                      les charges du jour sans installer le remplacant dans la
+                      routine ni en retirer l'exercice saute. */}
+                  {loads && (
+                    <Button
+                      full
+                      variant="secondary"
+                      onClick={() => {
+                        void routineRepo.save(loads.updated).then(() => setSynced('loads'));
+                      }}
+                    >
+                      <Weight size={16} strokeWidth={2.2} />
+                      Mettre à jour les charges seulement
+                    </Button>
+                  )}
+                  {loads && (
+                    <p className="text-center text-[12px] leading-snug text-ink-2">
+                      Garde les exercices et les séries d’origine, change seulement les charges et
+                      les répétitions.
+                    </p>
+                  )}
                   <Button full variant="ghost" onClick={() => setDiff(null)}>
                     Garder la version d’origine
                   </Button>
